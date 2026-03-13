@@ -1,9 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import type { Character } from '@rick-and-morty/shared';
 import { CharacterSection } from './CharacterSection';
-import type { CharacterWithNotes } from './types';
 
-const beth: CharacterWithNotes = {
+const beth: Character = {
   id: 3,
   name: 'Beth Smith',
   species: 'Human',
@@ -12,10 +12,9 @@ const beth: CharacterWithNotes = {
   origin: 'Earth (Replacement Dimension)',
   image: 'https://rickandmortyapi.com/api/character/avatar/4.jpeg',
   isFavorite: true,
-  notes: [],
 };
 
-const morty: CharacterWithNotes = {
+const morty: Character = {
   id: 2,
   name: 'Morty Smith',
   species: 'Human',
@@ -24,7 +23,6 @@ const morty: CharacterWithNotes = {
   origin: 'Earth (Replacement Dimension)',
   image: 'https://rickandmortyapi.com/api/character/avatar/2.jpeg',
   isFavorite: true,
-  notes: [],
 };
 
 describe('CharacterSection', () => {

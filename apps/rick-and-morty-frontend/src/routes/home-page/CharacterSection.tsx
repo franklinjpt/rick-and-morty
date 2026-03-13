@@ -1,14 +1,14 @@
 import type { Character } from '@rick-and-morty/shared';
 import { CharacterListItem } from '../../components/CharacterListItem';
-import type { CharacterWithNotes, SortOrder } from './types';
+import type { SortOrder } from './types';
 
 type CharacterSectionProps = {
   title: string;
-  characters: CharacterWithNotes[];
+  characters: Character[];
   sortOrder: SortOrder;
   onSortOrderChange: (sortOrder: SortOrder) => void;
   selectedCharacterId: number | null;
-  onSelect: (character: CharacterWithNotes) => void;
+  onSelect: (character: Character) => void;
   onToggleFavorite: (character: Character) => void;
 };
 

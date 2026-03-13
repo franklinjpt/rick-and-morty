@@ -6,13 +6,9 @@ import type {
   Note,
 } from '@rick-and-morty/shared';
 
-export type CharacterWithNotes = Character & {
-  notes: Note[];
-};
-
 export type HomePageQueryData = {
   health: HealthStatus;
-  characters: CharacterWithNotes[];
+  characters: Character[];
 };
 
 export type HomePageQueryVariables = {
@@ -29,6 +25,14 @@ export const defaultHomePageQueryVariables: HomePageQueryVariables = {
   species: null,
   gender: null,
   origin: null,
+};
+
+export type CharacterNotesQueryData = {
+  characterNotes: Note[];
+};
+
+export type CharacterNotesQueryVariables = {
+  characterId: number;
 };
 
 export type ToggleCharacterFavoriteData = {
@@ -51,6 +55,11 @@ export type AddCharacterNoteVariables = {
 
 export type SortOrder = 'asc' | 'desc';
 
+export type CharacterRouteState = {
+  starredSortOrder?: SortOrder;
+  regularSortOrder?: SortOrder;
+};
+
 export type CharacterFilter = 'all' | 'starred' | 'others';
 
 export type CharacterStatusFilter = 'all' | CharacterStatus;
@@ -58,7 +67,7 @@ export type CharacterStatusFilter = 'all' | CharacterStatus;
 export type CharacterGenderFilter = 'all' | CharacterGender;
 
 export type CharacterSections = {
-  visibleStarredCharacters: CharacterWithNotes[];
-  visibleRegularCharacters: CharacterWithNotes[];
-  visibleCharacters: CharacterWithNotes[];
+  visibleStarredCharacters: Character[];
+  visibleRegularCharacters: Character[];
+  visibleCharacters: Character[];
 };

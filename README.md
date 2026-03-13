@@ -83,7 +83,9 @@ VITE_GRAPHQL_URL=http://localhost:4000/graphql
 
 ## GraphQL API
 
-The backend exposes a GraphQL API at `/graphql`.
+The backend exposes a GraphQL API at `/graphql`. It ships with **GraphiQL**, an interactive in-browser IDE that lets you explore the schema, build queries, and test mutations with auto-complete and built-in documentation.
+
+To use it, start the dev server and open [http://localhost:4000/graphql](http://localhost:4000/graphql) in your browser. The docs panel on the right side lists every available query, mutation, type, and argument — no extra setup needed.
 
 ### Queries
 
@@ -175,6 +177,10 @@ mutation {
   }
 }
 ```
+
+## Database ERD
+
+[![ERD Diagram](https://i.postimg.cc/G29rDDsS/image.png)](https://postimg.cc/2bpPRVG4)
 
 ## Project Structure
 

@@ -17,8 +17,9 @@ import {
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 import type { ComponentProps } from 'react';
-import type { Character, HealthStatus, Note } from '@rick-and-morty/shared';
+import type { Character, HealthStatus } from '@rick-and-morty/shared';
 import { ADD_CHARACTER_NOTE_MUTATION } from '../graphql/addCharacterNoteMutation';
+import { CHARACTER_NOTES_QUERY } from '../graphql/characterNotesQuery';
 import { HOME_PAGE_QUERY } from '../graphql/homePageQuery';
 import { TOGGLE_CHARACTER_FAVORITE_MUTATION } from '../graphql/toggleCharacterFavoriteMutation';
 import { CharacterDetailPage } from './CharacterDetailPage';
@@ -48,11 +49,7 @@ const health: HealthStatus = {
   cache: 'connected',
 };
 
-type CharacterWithNotes = Character & {
-  notes: Note[];
-};
-
-const characters: CharacterWithNotes[] = [
+const characters: Character[] = [
   {
     id: 1,
     name: 'Rick Sanchez',
@@ -62,7 +59,6 @@ const characters: CharacterWithNotes[] = [
     origin: 'Earth (C-137)',
     image: 'https://rickandmortyapi.com/api/character/avatar/1.jpeg',
     isFavorite: false,
-    notes: [],
   },
   {
     id: 2,
@@ -73,7 +69,6 @@ const characters: CharacterWithNotes[] = [
     origin: 'Earth (Replacement Dimension)',
     image: 'https://rickandmortyapi.com/api/character/avatar/2.jpeg',
     isFavorite: true,
-    notes: [],
   },
   {
     id: 3,
@@ -84,7 +79,6 @@ const characters: CharacterWithNotes[] = [
     origin: 'Earth (Replacement Dimension)',
     image: 'https://rickandmortyapi.com/api/character/avatar/4.jpeg',
     isFavorite: true,
-    notes: [],
   },
   {
     id: 4,
@@ -95,7 +89,6 @@ const characters: CharacterWithNotes[] = [
     origin: 'Testicle Monster Dimension',
     image: 'https://rickandmortyapi.com/api/character/avatar/7.jpeg',
     isFavorite: false,
-    notes: [],
   },
 ];
 
@@ -111,6 +104,18 @@ const createHomePageQueryMock = (
     data: {
       health,
       characters: resultCharacters,
+    },
+  },
+});
+
+const createCharacterNotesMock = (characterId: number) => ({
+  request: {
+    query: CHARACTER_NOTES_QUERY,
+    variables: { characterId },
+  },
+  result: {
+    data: {
+      characterNotes: [],
     },
   },
 });
@@ -220,7 +225,8 @@ describe('HomePage', () => {
   });
 
   it('renders both sections sorted by name ascending by default', async () => {
-    renderApp([createHomePageQueryMock()]);
+    // First visible character (Beth, first starred A-Z) gets auto-selected, so we need its notes mock
+    renderApp([createHomePageQueryMock(), createCharacterNotesMock(3)]);
 
     expect(await screen.findByText('Rick Sanchez')).toBeInTheDocument();
     expect(screen.getByText('Rick and Morty list')).toBeInTheDocument();
@@ -235,7 +241,7 @@ describe('HomePage', () => {
   });
 
   it('sorts each section independently', async () => {
-    renderApp([createHomePageQueryMock()]);
+    renderApp([createHomePageQueryMock(), createCharacterNotesMock(3)]);
 
     expect(await screen.findByText('Rick Sanchez')).toBeInTheDocument();
 
@@ -292,7 +298,11 @@ describe('HomePage', () => {
   });
 
   it('keeps the desktop split view when selecting a character', async () => {
-    const router = renderApp([createHomePageQueryMock()], ['/']);
+    const router = renderApp([
+      createHomePageQueryMock(),
+      createCharacterNotesMock(3),
+      createCharacterNotesMock(1),
+    ]);
 
     expect(await screen.findByText('Rick Sanchez')).toBeInTheDocument();
 
@@ -300,16 +310,25 @@ describe('HomePage', () => {
       screen.getByRole('button', { name: /Rick Sanchez Human/i }),
     );
 
-    expect(router.state.location.pathname).toBe('/');
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/characters/1');
+    });
+
+    expect(screen.getByText('Rick and Morty list')).toBeInTheDocument();
     expect(
-      within(screen.getByRole('main')).getByRole('heading', {
+      await screen.findByRole('heading', {
         name: 'Rick Sanchez',
       }),
     ).toBeInTheDocument();
   });
 
   it('moves a character into the starred section using the active starred sort order', async () => {
-    renderApp([createHomePageQueryMock(), createToggleFavoriteMock()]);
+    renderApp([
+      createHomePageQueryMock(),
+      createCharacterNotesMock(3),
+      createToggleFavoriteMock(),
+      createCharacterNotesMock(1),
+    ]);
 
     expect(await screen.findByText('Rick Sanchez')).toBeInTheDocument();
 
@@ -322,6 +341,14 @@ describe('HomePage', () => {
     fireEvent.click(
       screen.getByRole('button', { name: /Rick Sanchez Human/i }),
     );
+
+    await waitFor(() => {
+      expect(
+        within(screen.getByRole('main')).getByRole('heading', {
+          name: 'Rick Sanchez',
+        }),
+      ).toBeInTheDocument();
+    });
 
     fireEvent.click(
       within(screen.getByRole('main')).getByRole('button', {
@@ -343,13 +370,24 @@ describe('HomePage', () => {
   });
 
   it('adds a note for the selected character and renders it in the detail panel', async () => {
-    renderApp([createHomePageQueryMock(), createAddNoteMock()]);
+    renderApp([
+      createHomePageQueryMock(),
+      createCharacterNotesMock(3),
+      createCharacterNotesMock(1),
+      createAddNoteMock(),
+    ]);
 
     expect(await screen.findByText('Rick Sanchez')).toBeInTheDocument();
 
     fireEvent.click(
       screen.getByRole('button', { name: /Rick Sanchez Human/i }),
     );
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('textbox', { name: 'Add a note for Rick Sanchez' }),
+      ).toBeInTheDocument();
+    });
 
     fireEvent.change(
       screen.getByRole('textbox', { name: 'Add a note for Rick Sanchez' }),
@@ -376,6 +414,7 @@ describe('HomePage', () => {
   it('requests filtered characters from the backend when search and filters change', async () => {
     renderApp([
       createHomePageQueryMock(),
+      createCharacterNotesMock(3),
       createHomePageQueryMock(
         {
           name: null,
@@ -386,6 +425,7 @@ describe('HomePage', () => {
         },
         [characters[2]!],
       ),
+      createCharacterNotesMock(3),
       createHomePageQueryMock(
         {
           name: 'Beth',
@@ -396,6 +436,7 @@ describe('HomePage', () => {
         },
         [characters[2]!],
       ),
+      createCharacterNotesMock(3),
     ]);
 
     expect(await screen.findByText('Rick Sanchez')).toBeInTheDocument();
@@ -441,7 +482,7 @@ describe('HomePage', () => {
   });
 
   it('renders the filter trigger with a Pencil-style badge once filters are applied', async () => {
-    renderApp([createHomePageQueryMock()]);
+    renderApp([createHomePageQueryMock(), createCharacterNotesMock(3)]);
 
     expect(await screen.findByText('Rick Sanchez')).toBeInTheDocument();
 
@@ -462,6 +503,7 @@ describe('HomePage', () => {
   it('clears the applied panel filters and restores the default result set', async () => {
     renderApp([
       createHomePageQueryMock(),
+      createCharacterNotesMock(3),
       createHomePageQueryMock(
         {
           name: null,
@@ -472,7 +514,9 @@ describe('HomePage', () => {
         },
         [characters[2]!],
       ),
+      createCharacterNotesMock(3),
       createHomePageQueryMock(),
+      createCharacterNotesMock(3),
     ]);
 
     expect(await screen.findByText('Rick Sanchez')).toBeInTheDocument();
@@ -507,6 +551,37 @@ describe('HomePage', () => {
     });
   });
 
+  it('restores the search input and applied filters from the url on initial render', async () => {
+    renderApp(
+      [
+        createHomePageQueryMock(
+          {
+            name: 'Beth',
+            status: 'Alive',
+            species: 'Human',
+            gender: 'Female',
+            origin: 'Replacement',
+          },
+          [characters[2]!],
+        ),
+        createCharacterNotesMock(3),
+      ],
+      [
+        '/?name=Beth&status=Alive&species=Human&gender=Female&origin=Replacement',
+      ],
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: 'Beth Smith' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Rick Sanchez')).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Search by name' })).toHaveValue(
+      'Beth',
+    );
+    expect(screen.getByText('5 Filters')).toBeInTheDocument();
+    expect(screen.getByText('1 Results')).toBeInTheDocument();
+  });
+
   it('keeps the search input focused and debounces backend searches while typing', async () => {
     const querySpy = vi.fn();
 
@@ -519,11 +594,15 @@ describe('HomePage', () => {
 
             observer.next({
               data: {
-                health,
-                characters:
-                  operation.variables.name === 'Beth'
-                    ? [characters[2]!]
-                    : characters,
+                ...(operation.operationName === 'CharacterNotesQuery'
+                  ? { characterNotes: [] }
+                  : {
+                      health,
+                      characters:
+                        operation.variables.name === 'Beth'
+                          ? [characters[2]!]
+                          : characters,
+                    }),
               },
             });
             observer.complete();
@@ -563,19 +642,22 @@ describe('HomePage', () => {
 
     expect(searchInput).toHaveFocus();
     expect(searchInput).toHaveValue('Beth');
-    expect(querySpy).toHaveBeenCalledTimes(1);
+
+    // Initial home page query + notes query for auto-selected character
+    const callsBeforeDebounce = querySpy.mock.calls.length;
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(299);
     });
 
-    expect(querySpy).toHaveBeenCalledTimes(1);
+    expect(querySpy).toHaveBeenCalledTimes(callsBeforeDebounce);
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1);
     });
 
-    expect(querySpy).toHaveBeenCalledTimes(2);
+    // After debounce, a new home page query fires
+    expect(querySpy.mock.calls.length).toBeGreaterThan(callsBeforeDebounce);
 
     vi.useRealTimers();
 

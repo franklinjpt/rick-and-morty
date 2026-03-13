@@ -7,11 +7,14 @@ import {
 import { ApolloProvider } from '@apollo/client/react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
+import type { Character } from '@rick-and-morty/shared';
 import { describe, expect, it } from 'vitest';
+import { CHARACTER_NOTES_QUERY } from '../../graphql/characterNotesQuery';
 import { HOME_PAGE_QUERY } from '../../graphql/homePageQuery';
 import { useCharacterMutations } from './useCharacterMutations';
 import type {
-  CharacterWithNotes,
+  CharacterNotesQueryData,
+  CharacterNotesQueryVariables,
   HomePageQueryData,
   HomePageQueryVariables,
 } from './types';
@@ -24,7 +27,7 @@ const defaultVariables: HomePageQueryVariables = {
   origin: null,
 };
 
-const initialCharacters: CharacterWithNotes[] = [
+const initialCharacters: Character[] = [
   {
     id: 1,
     name: 'Rick Sanchez',
@@ -34,7 +37,6 @@ const initialCharacters: CharacterWithNotes[] = [
     origin: 'Earth (C-137)',
     image: 'https://rickandmortyapi.com/api/character/avatar/1.jpeg',
     isFavorite: false,
-    notes: [],
   },
 ];
 
@@ -64,6 +66,13 @@ const createClient = (options?: {
     query: HOME_PAGE_QUERY,
     variables: defaultVariables,
     data: initialQueryData,
+  });
+
+  // Seed the notes cache for character 1
+  cache.writeQuery<CharacterNotesQueryData, CharacterNotesQueryVariables>({
+    query: CHARACTER_NOTES_QUERY,
+    variables: { characterId: 1 },
+    data: { characterNotes: [] },
   });
 
   const link = new ApolloLink((operation) => {
@@ -175,10 +184,7 @@ describe('useCharacterMutations', () => {
     let addNotePromise: Promise<void>;
 
     await act(async () => {
-      addNotePromise = result.current.addNote(
-        initialCharacters[0]!,
-        'Portal fluid running low',
-      );
+      addNotePromise = result.current.addNote(1, 'Portal fluid running low');
     });
 
     await act(async () => {
@@ -187,15 +193,15 @@ describe('useCharacterMutations', () => {
     });
 
     await waitFor(() => {
-      const cachedData = cache.readQuery<
-        HomePageQueryData,
-        HomePageQueryVariables
+      const cachedNotes = cache.readQuery<
+        CharacterNotesQueryData,
+        CharacterNotesQueryVariables
       >({
-        query: HOME_PAGE_QUERY,
-        variables: defaultVariables,
+        query: CHARACTER_NOTES_QUERY,
+        variables: { characterId: 1 },
       });
 
-      expect(cachedData?.characters[0]?.notes).toEqual([
+      expect(cachedNotes?.characterNotes).toEqual([
         {
           id: 100,
           characterId: 1,

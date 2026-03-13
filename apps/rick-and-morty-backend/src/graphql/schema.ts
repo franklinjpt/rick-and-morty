@@ -66,6 +66,18 @@ export const createAppSchema = (services: AppServices) => {
           },
           resolve: (_source, args) => services.listCharacters(args),
         },
+        characterNotes: {
+          type: new GraphQLNonNull(
+            new GraphQLList(new GraphQLNonNull(noteType)),
+          ),
+          args: {
+            characterId: {
+              type: new GraphQLNonNull(GraphQLInt),
+            },
+          },
+          resolve: (_source, args) =>
+            services.listCharacterNotes(args.characterId),
+        },
       },
     }),
     mutation: new GraphQLObjectType({

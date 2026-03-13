@@ -1,11 +1,20 @@
 import { MockedProvider } from '@apollo/client/testing/react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import type { ComponentProps } from 'react';
-import type { Character, HealthStatus, Note } from '@rick-and-morty/shared';
+import { vi } from 'vitest';
+import type { Character, HealthStatus } from '@rick-and-morty/shared';
 import { ADD_CHARACTER_NOTE_MUTATION } from '../graphql/addCharacterNoteMutation';
+import { CHARACTER_NOTES_QUERY } from '../graphql/characterNotesQuery';
 import { HOME_PAGE_QUERY } from '../graphql/homePageQuery';
 import { CharacterDetailPage } from './CharacterDetailPage';
+import { HomePage } from './HomePage';
 
 type HomePageQueryVariables = {
   name: string | null;
@@ -31,11 +40,7 @@ const health: HealthStatus = {
   cache: 'connected',
 };
 
-type CharacterWithNotes = Character & {
-  notes: Note[];
-};
-
-const characters: CharacterWithNotes[] = [
+const characters: Character[] = [
   {
     id: 1,
     name: 'Rick Sanchez',
@@ -45,7 +50,6 @@ const characters: CharacterWithNotes[] = [
     origin: 'Earth (C-137)',
     image: 'https://rickandmortyapi.com/api/character/avatar/1.jpeg',
     isFavorite: false,
-    notes: [],
   },
   {
     id: 2,
@@ -56,7 +60,6 @@ const characters: CharacterWithNotes[] = [
     origin: 'Earth (Replacement Dimension)',
     image: 'https://rickandmortyapi.com/api/character/avatar/2.jpeg',
     isFavorite: true,
-    notes: [],
   },
 ];
 
@@ -72,6 +75,18 @@ const createHomePageQueryMock = (
     data: {
       health,
       characters: resultCharacters,
+    },
+  },
+});
+
+const createCharacterNotesMock = (characterId: number) => ({
+  request: {
+    query: CHARACTER_NOTES_QUERY,
+    variables: { characterId },
+  },
+  result: {
+    data: {
+      characterNotes: [],
     },
   },
 });
@@ -97,6 +112,22 @@ const createAddNoteMock = () => ({
   },
 });
 
+const setMatchMediaMatches = (matches: boolean) => {
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    value: vi.fn().mockImplementation((query: string) => ({
+      matches,
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })),
+  });
+};
+
 const renderCharacterDetailPage = (
   mocks: ComponentProps<typeof MockedProvider>['mocks'],
   initialEntries: string[],
@@ -105,7 +136,7 @@ const renderCharacterDetailPage = (
     [
       {
         path: '/',
-        element: <h1>Rick and Morty list</h1>,
+        element: <HomePage />,
       },
       {
         path: '/characters/:characterId',
@@ -127,9 +158,13 @@ const renderCharacterDetailPage = (
 };
 
 describe('CharacterDetailPage', () => {
+  beforeEach(() => {
+    setMatchMediaMatches(true);
+  });
+
   it('renders the selected character and returns to the list route', async () => {
     const router = renderCharacterDetailPage(
-      [createHomePageQueryMock()],
+      [createHomePageQueryMock(), createCharacterNotesMock(1)],
       ['/characters/1'],
     );
 
@@ -145,14 +180,16 @@ describe('CharacterDetailPage', () => {
       expect(router.state.location.pathname).toBe('/');
     });
 
-    expect(
-      screen.getByRole('heading', { name: 'Rick and Morty list' }),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Rick and Morty list')).toBeInTheDocument();
   });
 
   it('adds notes from the mobile detail page', async () => {
     renderCharacterDetailPage(
-      [createHomePageQueryMock(), createAddNoteMock()],
+      [
+        createHomePageQueryMock(),
+        createCharacterNotesMock(1),
+        createAddNoteMock(),
+      ],
       ['/characters/1'],
     );
 
@@ -184,6 +221,83 @@ describe('CharacterDetailPage', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Back to character list' }),
+    ).toBeInTheDocument();
+  });
+
+  it('returns to the filtered list route from the mobile detail page', async () => {
+    const router = renderCharacterDetailPage(
+      [
+        createHomePageQueryMock(characters, {
+          name: 'Rick',
+          status: 'Alive',
+          species: 'Human',
+          gender: 'Male',
+          origin: 'Earth',
+        }),
+        createCharacterNotesMock(1),
+        createHomePageQueryMock(characters, {
+          name: 'Rick',
+          status: 'Alive',
+          species: 'Human',
+          gender: 'Male',
+          origin: 'Earth',
+        }),
+        createCharacterNotesMock(2),
+      ],
+      [
+        '/characters/1?name=Rick&status=Alive&species=Human&gender=Male&origin=Earth',
+      ],
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: 'Rick Sanchez' }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Back to character list' }),
+    );
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/');
+      expect(router.state.location.search).toBe(
+        '?name=Rick&status=Alive&species=Human&gender=Male&origin=Earth',
+      );
+    });
+  });
+
+  it('renders the desktop split view with filters restored from the url', async () => {
+    setMatchMediaMatches(false);
+
+    renderCharacterDetailPage(
+      [
+        createHomePageQueryMock(characters, {
+          name: 'Morty',
+          status: 'Alive',
+          species: 'Human',
+          gender: 'Male',
+          origin: 'Replacement',
+        }),
+        createCharacterNotesMock(2),
+      ],
+      [
+        '/characters/2?name=Morty&status=Alive&species=Human&gender=Male&origin=Replacement',
+      ],
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: 'Morty Smith' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Rick and Morty list')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Search by name' })).toHaveValue(
+      'Morty',
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Back to character list' }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole('main')).getByRole('heading', {
+        name: 'Morty Smith',
+      }),
     ).toBeInTheDocument();
   });
 });

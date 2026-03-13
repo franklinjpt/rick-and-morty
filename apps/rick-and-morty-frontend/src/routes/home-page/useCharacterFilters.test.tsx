@@ -1,9 +1,11 @@
 import { act, renderHook } from '@testing-library/react';
+import type { PropsWithChildren } from 'react';
+import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Character } from '@rick-and-morty/shared';
 import { useCharacterFilters } from './useCharacterFilters';
-import type { CharacterWithNotes } from './types';
 
-const characters: CharacterWithNotes[] = [
+const characters: Character[] = [
   {
     id: 1,
     name: 'Rick Sanchez',
@@ -13,7 +15,6 @@ const characters: CharacterWithNotes[] = [
     origin: 'Earth (C-137)',
     image: 'https://rickandmortyapi.com/api/character/avatar/1.jpeg',
     isFavorite: false,
-    notes: [],
   },
   {
     id: 2,
@@ -24,7 +25,6 @@ const characters: CharacterWithNotes[] = [
     origin: 'Earth (Replacement Dimension)',
     image: 'https://rickandmortyapi.com/api/character/avatar/2.jpeg',
     isFavorite: true,
-    notes: [],
   },
   {
     id: 3,
@@ -35,11 +35,17 @@ const characters: CharacterWithNotes[] = [
     origin: 'Earth (Replacement Dimension)',
     image: 'https://rickandmortyapi.com/api/character/avatar/4.jpeg',
     isFavorite: true,
-    notes: [],
   },
 ];
 
 describe('useCharacterFilters', () => {
+  const renderCharacterFilters = (initialEntry = '/') =>
+    renderHook(() => useCharacterFilters(), {
+      wrapper: ({ children }: PropsWithChildren) => (
+        <MemoryRouter initialEntries={[initialEntry]}>{children}</MemoryRouter>
+      ),
+    });
+
   beforeEach(() => {
     vi.useFakeTimers();
   });
@@ -49,7 +55,7 @@ describe('useCharacterFilters', () => {
   });
 
   it('debounces the applied search query variables', async () => {
-    const { result } = renderHook(() => useCharacterFilters());
+    const { result } = renderCharacterFilters();
 
     act(() => {
       result.current.setSearchInput('Beth');
@@ -74,7 +80,7 @@ describe('useCharacterFilters', () => {
   });
 
   it('reopens the filter panel with draft values seeded from the applied filters', () => {
-    const { result } = renderHook(() => useCharacterFilters());
+    const { result } = renderCharacterFilters();
 
     act(() => {
       result.current.handleFilterPanelToggle();
@@ -109,7 +115,7 @@ describe('useCharacterFilters', () => {
   });
 
   it('clears both applied and draft filters and closes the panel', () => {
-    const { result } = renderHook(() => useCharacterFilters());
+    const { result } = renderCharacterFilters();
 
     act(() => {
       result.current.handleFilterPanelToggle();
@@ -151,7 +157,7 @@ describe('useCharacterFilters', () => {
   });
 
   it('builds visible sections using the active character filter and sort order', () => {
-    const { result } = renderHook(() => useCharacterFilters());
+    const { result } = renderCharacterFilters();
 
     act(() => {
       result.current.setStarredSortOrder('desc');
@@ -167,5 +173,22 @@ describe('useCharacterFilters', () => {
     expect(
       sections.visibleCharacters.map((character) => character.name),
     ).toEqual(['Morty Smith', 'Beth Smith']);
+  });
+
+  it('seeds the applied filters from the current url', () => {
+    const { result } = renderCharacterFilters(
+      '/?name=Beth&character=starred&status=Alive&species=Human&gender=Female&origin=Replacement',
+    );
+
+    expect(result.current.searchInput).toBe('Beth');
+    expect(result.current.queryVariables).toEqual({
+      name: 'Beth',
+      status: 'Alive',
+      species: 'Human',
+      gender: 'Female',
+      origin: 'Replacement',
+    });
+    expect(result.current.filterPanelProps.characterFilter).toBe('starred');
+    expect(result.current.activeFilterCount).toBe(6);
   });
 });

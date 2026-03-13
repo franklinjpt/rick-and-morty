@@ -1,12 +1,14 @@
 import { useMutation } from '@apollo/client/react';
 import type { Character, Note } from '@rick-and-morty/shared';
 import { ADD_CHARACTER_NOTE_MUTATION } from '../../graphql/addCharacterNoteMutation';
+import { CHARACTER_NOTES_QUERY } from '../../graphql/characterNotesQuery';
 import { HOME_PAGE_QUERY } from '../../graphql/homePageQuery';
 import { TOGGLE_CHARACTER_FAVORITE_MUTATION } from '../../graphql/toggleCharacterFavoriteMutation';
 import type {
   AddCharacterNoteData,
   AddCharacterNoteVariables,
-  CharacterWithNotes,
+  CharacterNotesQueryData,
+  CharacterNotesQueryVariables,
   HomePageQueryData,
   HomePageQueryVariables,
   ToggleCharacterFavoriteData,
@@ -28,31 +30,14 @@ const updateCharacterList = (
   ),
 });
 
-const updateCharacterNotes = (
-  currentData: HomePageQueryData,
-  newNote: Note,
-): HomePageQueryData => ({
-  ...currentData,
-  characters: currentData.characters.map((character) =>
-    character.id === newNote.characterId
-      ? {
-          ...character,
-          notes: [
-            newNote,
-            ...character.notes.filter(
-              (note) =>
-                note.id !== newNote.id &&
-                !(
-                  newNote.id > 0 &&
-                  note.id < 0 &&
-                  note.content === newNote.content
-                ),
-            ),
-          ],
-        }
-      : character,
+const updateCharacterNotes = (currentNotes: Note[], newNote: Note): Note[] => [
+  newNote,
+  ...currentNotes.filter(
+    (note) =>
+      note.id !== newNote.id &&
+      !(newNote.id > 0 && note.id < 0 && note.content === newNote.content),
   ),
-});
+];
 
 export const useCharacterMutations = (
   queryVariables: HomePageQueryVariables,
@@ -94,19 +79,32 @@ export const useCharacterMutations = (
         return;
       }
 
-      const currentData = cache.readQuery<HomePageQueryData>({
-        query: HOME_PAGE_QUERY,
-        variables: queryVariables,
+      const newNote = mutationData.addCharacterNote;
+      const notesVariables: CharacterNotesQueryVariables = {
+        characterId: newNote.characterId,
+      };
+
+      const currentData = cache.readQuery<
+        CharacterNotesQueryData,
+        CharacterNotesQueryVariables
+      >({
+        query: CHARACTER_NOTES_QUERY,
+        variables: notesVariables,
       });
 
       if (!currentData) {
         return;
       }
 
-      cache.writeQuery<HomePageQueryData>({
-        query: HOME_PAGE_QUERY,
-        variables: queryVariables,
-        data: updateCharacterNotes(currentData, mutationData.addCharacterNote),
+      cache.writeQuery<CharacterNotesQueryData, CharacterNotesQueryVariables>({
+        query: CHARACTER_NOTES_QUERY,
+        variables: notesVariables,
+        data: {
+          characterNotes: updateCharacterNotes(
+            currentData.characterNotes,
+            newNote,
+          ),
+        },
       });
     },
   });
@@ -126,18 +124,18 @@ export const useCharacterMutations = (
     });
   };
 
-  const addNote = async (character: CharacterWithNotes, content: string) => {
+  const addNote = async (characterId: number, content: string) => {
     const optimisticTimestamp = new Date().toISOString();
 
     await addCharacterNoteMutation({
       variables: {
-        characterId: character.id,
+        characterId,
         content,
       },
       optimisticResponse: {
         addCharacterNote: {
           id: -Date.now(),
-          characterId: character.id,
+          characterId,
           content,
           createdAt: optimisticTimestamp,
           updatedAt: optimisticTimestamp,

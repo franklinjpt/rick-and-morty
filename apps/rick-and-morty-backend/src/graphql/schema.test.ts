@@ -290,6 +290,60 @@ describe('createAppSchema', () => {
     });
   });
 
+  it('returns notes for a character through the characterNotes query', async () => {
+    const schema = createAppSchema({
+      getHealthStatus: async () => ({
+        status: 'ok',
+        timestamp: '2026-03-13T00:00:00.000Z',
+        uptimeSeconds: 5,
+        database: 'connected',
+        cache: 'connected',
+      }),
+      listCharacters: async () => {
+        throw new Error('listCharacters should not be called');
+      },
+      listCharacterNotes: async (characterId) => [
+        {
+          id: 10,
+          characterId,
+          content: 'Portal gun needs maintenance.',
+          createdAt: '2026-03-13T00:00:00.000Z',
+          updatedAt: '2026-03-13T00:00:00.000Z',
+        },
+      ],
+      toggleCharacterFavorite: async () => {
+        throw new Error('toggleCharacterFavorite should not be called');
+      },
+      addCharacterNote: async () => {
+        throw new Error('addCharacterNote should not be called');
+      },
+    });
+
+    const result = await graphql({
+      schema,
+      source: `
+        query {
+          characterNotes(characterId: 1) {
+            id
+            characterId
+            content
+          }
+        }
+      `,
+    });
+
+    expect(result.errors).toBeUndefined();
+    expect(result.data).toEqual({
+      characterNotes: [
+        {
+          id: 10,
+          characterId: 1,
+          content: 'Portal gun needs maintenance.',
+        },
+      ],
+    });
+  });
+
   it('creates a character note through the mutation', async () => {
     const schema = createAppSchema({
       getHealthStatus: async () => ({
