@@ -1,5 +1,11 @@
 import { MockedProvider } from '@apollo/client/testing/react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { HOME_PAGE_QUERY } from '../graphql/homePageQuery';
 import { TOGGLE_CHARACTER_FAVORITE_MUTATION } from '../graphql/toggleCharacterFavoriteMutation';
 import { HomePage } from './HomePage';
@@ -93,7 +99,13 @@ describe('HomePage', () => {
     expect(await screen.findByText('Rick Sanchez')).toBeInTheDocument();
 
     fireEvent.click(
-      screen.getByRole('button', { name: 'Add Rick Sanchez to favorites' }),
+      screen.getByRole('button', { name: /Rick Sanchez Human/i }),
+    );
+
+    fireEvent.click(
+      within(screen.getByRole('main')).getByRole('button', {
+        name: 'Add Rick Sanchez to favorites',
+      }),
     );
 
     await waitFor(() => {

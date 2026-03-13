@@ -210,7 +210,10 @@ export const HomePage = () => {
       {/* Right detail panel */}
       <main className="flex flex-1 items-start overflow-y-auto bg-white pt-5">
         {selected ? (
-          <CharacterDetail character={selected} />
+          <CharacterDetail
+            character={selected}
+            onToggleFavorite={handleFavoriteToggle}
+          />
         ) : (
           <p className="text-gray-400">Select a character to view details</p>
         )}
