@@ -19,4 +19,5 @@ export type Character = {
   gender: CharacterGender;
   origin: string;
   image: string;
+  isFavorite: boolean;
 };

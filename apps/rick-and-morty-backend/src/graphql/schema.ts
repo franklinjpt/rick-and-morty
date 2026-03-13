@@ -1,5 +1,7 @@
 import {
+  GraphQLBoolean,
   GraphQLList,
+  GraphQLInt,
   GraphQLNonNull,
   GraphQLObjectType,
   GraphQLSchema,
@@ -22,6 +24,24 @@ export const createAppSchema = (services: AppServices) =>
             new GraphQLList(new GraphQLNonNull(characterType)),
           ),
           resolve: () => services.listCharacters(),
+        },
+      },
+    }),
+    mutation: new GraphQLObjectType({
+      name: 'Mutation',
+      fields: {
+        toggleCharacterFavorite: {
+          type: new GraphQLNonNull(characterType),
+          args: {
+            characterId: {
+              type: new GraphQLNonNull(GraphQLInt),
+            },
+            isFavorite: {
+              type: new GraphQLNonNull(GraphQLBoolean),
+            },
+          },
+          resolve: (_source, args) =>
+            services.toggleCharacterFavorite(args.characterId, args.isFavorite),
         },
       },
     }),

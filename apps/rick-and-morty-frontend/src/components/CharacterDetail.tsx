@@ -7,7 +7,7 @@ type CharacterDetailProps = {
 
 export const CharacterDetail = ({ character }: CharacterDetailProps) => {
   return (
-    <div className="flex flex-col items-center gap-8 p-10">
+    <div className="w-full flex flex-col p-10">
       {character.image ? (
         <img
           src={character.image}
@@ -20,9 +20,11 @@ export const CharacterDetail = ({ character }: CharacterDetailProps) => {
         </div>
       )}
 
-      <h2 className="text-2xl font-bold text-gray-900">{character.name}</h2>
+      <h2 className="text-2xl mt-2 mb-5 font-bold text-gray-900">
+        {character.name}
+      </h2>
 
-      <div className="w-full max-w-sm space-y-4">
+      <div className="w-full space-y-4">
         <DetailRow label="Species" value={character.species} />
         <DetailRow label="Status">
           <StatusBadge status={character.status} />
@@ -42,7 +44,7 @@ type DetailRowProps = {
 
 const DetailRow = ({ label, value, children }: DetailRowProps) => {
   return (
-    <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+    <div className="flex flex-col justify-between border-b border-gray-100 pb-3">
       <span className="text-sm text-gray-500">{label}</span>
       {children ?? (
         <span className="text-sm font-medium text-gray-900">{value}</span>

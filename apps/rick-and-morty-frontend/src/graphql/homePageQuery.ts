@@ -17,6 +17,7 @@ export const HOME_PAGE_QUERY = gql`
       gender
       origin
       image
+      isFavorite
     }
   }
 `;

@@ -1,4 +1,5 @@
 import {
+  GraphQLBoolean,
   GraphQLInt,
   GraphQLNonNull,
   GraphQLObjectType,
@@ -28,6 +29,9 @@ export const characterType = new GraphQLObjectType({
     },
     image: {
       type: new GraphQLNonNull(GraphQLString),
+    },
+    isFavorite: {
+      type: new GraphQLNonNull(GraphQLBoolean),
     },
   },
 });

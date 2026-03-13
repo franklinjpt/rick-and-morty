@@ -14,12 +14,19 @@ type Pages = {
   '/': {
     params: {};
   };
+  '/favicon.ico': {
+    params: {};
+  };
 };
 
 type RouteFiles = {
   'root.tsx': {
     id: 'root';
-    page: '/';
+    page: '/' | '/favicon.ico';
+  };
+  './routes/favicon.ts': {
+    id: 'routes/favicon';
+    page: '/favicon.ico';
   };
   './routes/HomePage.tsx': {
     id: 'routes/HomePage';
@@ -29,5 +36,6 @@ type RouteFiles = {
 
 type RouteModules = {
   root: typeof import('./src/root.tsx');
+  'routes/favicon': typeof import('./src/./routes/favicon.ts');
   'routes/HomePage': typeof import('./src/./routes/HomePage.tsx');
 };

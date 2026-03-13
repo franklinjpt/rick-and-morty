@@ -17,6 +17,7 @@ export class CharacterModel extends Model<
   declare gender: CharacterGender;
   declare origin: string;
   declare image: string;
+  declare isFavorite: CreationOptional<boolean>;
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
 }
@@ -52,6 +53,11 @@ export const initCharacterModel = (sequelize: Sequelize) => {
       image: {
         type: DataTypes.STRING,
         allowNull: false,
+      },
+      isFavorite: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: false,
       },
       createdAt: {
         type: DataTypes.DATE,
