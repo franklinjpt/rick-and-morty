@@ -34,15 +34,14 @@ const mocks = [
 ];
 
 describe('HomePage', () => {
-  it('renders the backend data from GraphQL', async () => {
+  it('renders the character list from GraphQL', async () => {
     render(
       <MockedProvider mocks={mocks}>
         <HomePage />
       </MockedProvider>,
     );
 
-    expect(await screen.findByText('Platform status')).toBeInTheDocument();
-    expect(screen.getByText('Rick Sanchez')).toBeInTheDocument();
-    expect(screen.getAllByText('connected')).toHaveLength(2);
+    expect(await screen.findByText('Rick Sanchez')).toBeInTheDocument();
+    expect(screen.getByText('Rick and Morty list')).toBeInTheDocument();
   });
 });

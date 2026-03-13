@@ -1,155 +1,136 @@
-import type { CSSProperties } from 'react';
+import { useState } from 'react';
+import { SlidersHorizontal } from 'lucide-react';
 import { useQuery } from '@apollo/client/react';
 import type { Character, HealthStatus } from '@rick-and-morty/shared';
 import { HOME_PAGE_QUERY } from '../graphql/homePageQuery';
+import { SearchBar } from '../components/SearchBar';
+import { CharacterListItem } from '../components/CharacterListItem';
+import { CharacterDetail } from '../components/CharacterDetail';
+import { CharacterFilterPanel } from '../components/CharacterFilterPanel';
 
 type HomePageQueryData = {
   health: HealthStatus;
   characters: Character[];
 };
 
-const pageStyles: Record<string, CSSProperties> = {
-  shell: {
-    minHeight: '100vh',
-    padding: '48px 24px',
-    fontFamily: '"Space Grotesk", "Segoe UI", sans-serif',
-    background:
-      'radial-gradient(circle at top left, #f6d365 0%, #fda085 40%, #f8f9fb 100%)',
-    color: '#1d1f27',
-  },
-  content: {
-    maxWidth: '960px',
-    margin: '0 auto',
-    display: 'grid',
-    gap: '24px',
-  },
-  card: {
-    backgroundColor: 'rgba(255, 255, 255, 0.84)',
-    borderRadius: '20px',
-    padding: '24px',
-    boxShadow: '0 24px 60px rgba(29, 31, 39, 0.12)',
-    backdropFilter: 'blur(14px)',
-  },
-  title: {
-    margin: 0,
-    fontSize: 'clamp(2.5rem, 7vw, 4.5rem)',
-    lineHeight: 1,
-  },
-  subtitle: {
-    margin: '12px 0 0',
-    maxWidth: '56ch',
-    fontSize: '1.05rem',
-    lineHeight: 1.6,
-  },
-  metrics: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-    gap: '16px',
-  },
-  list: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-    gap: '16px',
-    padding: 0,
-    margin: 0,
-    listStyle: 'none',
-  },
-  characterCard: {
-    backgroundColor: '#ffffff',
-    borderRadius: '16px',
-    padding: '18px',
-    border: '1px solid rgba(29, 31, 39, 0.08)',
-  },
-  statusBadge: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    padding: '4px 10px',
-    borderRadius: '999px',
-    backgroundColor: '#1d1f27',
-    color: '#ffffff',
-    fontSize: '0.8rem',
-    textTransform: 'uppercase',
-    letterSpacing: '0.08em',
-  },
-};
-
 export const HomePage = () => {
   const { data, error, loading } = useQuery<HomePageQueryData>(HOME_PAGE_QUERY);
+  const [selectedCharacter, setSelectedCharacter] = useState<Character | null>(
+    null,
+  );
+  const [search, setSearch] = useState('');
+  const [showFilters, setShowFilters] = useState(false);
+  const [characterFilter, setCharacterFilter] = useState('all');
+  const [speciesFilter, setSpeciesFilter] = useState('all');
+
+  const activeFilterCount =
+    (characterFilter !== 'all' ? 1 : 0) + (speciesFilter !== 'all' ? 1 : 0);
 
   if (loading) {
     return (
-      <main style={pageStyles.shell}>
-        <section style={{ ...pageStyles.content, ...pageStyles.card }}>
-          <h1 style={pageStyles.title}>Rick and Morty</h1>
-          <p style={pageStyles.subtitle}>
-            Connecting to the GraphQL universe...
-          </p>
-        </section>
-      </main>
+      <div className="flex h-screen items-center justify-center">
+        <p className="text-lg text-gray-500">
+          Connecting to the GraphQL universe...
+        </p>
+      </div>
     );
   }
 
   if (error || !data) {
     return (
-      <main style={pageStyles.shell}>
-        <section style={{ ...pageStyles.content, ...pageStyles.card }}>
-          <h1 style={pageStyles.title}>Rick and Morty</h1>
-          <p style={pageStyles.subtitle}>
+      <div className="flex h-screen items-center justify-center">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-gray-900">Rick and Morty</h1>
+          <p className="mt-2 text-gray-500">
             The frontend is running, but the backend is not answering yet.
           </p>
-          <code>{error?.message ?? 'No GraphQL data was returned.'}</code>
-        </section>
-      </main>
+          <code className="mt-4 block text-sm text-red-500">
+            {error?.message ?? 'No GraphQL data was returned.'}
+          </code>
+        </div>
+      </div>
     );
   }
 
+  const filteredCharacters = data.characters.filter((c) => {
+    const matchesSearch = c.name.toLowerCase().includes(search.toLowerCase());
+    const matchesSpecies =
+      speciesFilter === 'all' || c.species === speciesFilter;
+    return matchesSearch && matchesSpecies;
+  });
+
+  const selected = selectedCharacter ?? filteredCharacters[0] ?? null;
+
   return (
-    <main style={pageStyles.shell}>
-      <section style={pageStyles.content}>
-        <article style={pageStyles.card}>
-          <h1 style={pageStyles.title}>Rick and Morty</h1>
-          <p style={pageStyles.subtitle}>
-            This starter proves the monorepo wiring by reading live health and
-            character data from the GraphQL backend.
-          </p>
-        </article>
+    <div className="flex h-screen">
+      {/* Left sidebar */}
+      <aside className="flex w-96 shrink-0 flex-col border-r border-gray-200 bg-white">
+        <div className="border-b border-gray-200 p-4">
+          <h1 className="text-lg font-bold text-gray-900">
+            Rick and Morty list
+          </h1>
+        </div>
 
-        <article style={pageStyles.card}>
-          <h2>Platform status</h2>
-          <div style={pageStyles.metrics}>
-            <div>
-              <strong>API</strong>
-              <p>{data.health.status}</p>
+        <div className="space-y-3 p-4">
+          <div className="flex items-center gap-2">
+            <div className="flex-1">
+              <SearchBar value={search} onChange={setSearch} />
             </div>
-            <div>
-              <strong>Database</strong>
-              <p>{data.health.database}</p>
-            </div>
-            <div>
-              <strong>Redis</strong>
-              <p>{data.health.cache}</p>
-            </div>
-            <div>
-              <strong>Uptime</strong>
-              <p>{data.health.uptimeSeconds}s</p>
-            </div>
+            <button
+              type="button"
+              onClick={() => setShowFilters(!showFilters)}
+              className="relative rounded-lg bg-gray-100 p-2.5 text-gray-500 transition-colors hover:bg-gray-200"
+            >
+              <SlidersHorizontal className="h-4 w-4" />
+              {activeFilterCount > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-indigo-600 text-[10px] font-bold text-white">
+                  {activeFilterCount}
+                </span>
+              )}
+            </button>
           </div>
-        </article>
 
-        <article style={pageStyles.card}>
-          <h2>Seeded characters</h2>
-          <ul style={pageStyles.list}>
-            {data.characters.map((character) => (
-              <li key={character.id} style={pageStyles.characterCard}>
-                <span style={pageStyles.statusBadge}>{character.status}</span>
-                <h3>{character.name}</h3>
-                <p>{character.species}</p>
-                <p>Origin: {character.origin}</p>
-              </li>
+          {showFilters && (
+            <CharacterFilterPanel
+              characterFilter={characterFilter}
+              speciesFilter={speciesFilter}
+              onCharacterFilterChange={setCharacterFilter}
+              onSpeciesFilterChange={setSpeciesFilter}
+              onApply={() => setShowFilters(false)}
+            />
+          )}
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-2 pb-4">
+          {activeFilterCount > 0 && (
+            <p className="px-2 pb-2 text-xs font-medium text-indigo-600">
+              {filteredCharacters.length} Results
+            </p>
+          )}
+
+          <div className="space-y-0.5">
+            {filteredCharacters.map((character) => (
+              <CharacterListItem
+                key={character.id}
+                character={character}
+                isSelected={selected?.id === character.id}
+                onSelect={setSelectedCharacter}
+              />
             ))}
-          </ul>
-        </article>
-      </section>
-    </main>
+          </div>
+        </div>
+      </aside>
+
+      {/* Right detail panel */}
+      <main className="flex flex-1 items-start justify-center overflow-y-auto bg-gray-50 pt-20">
+        {selected ? (
+          <CharacterDetail character={selected} />
+        ) : (
+          <p className="text-gray-400">Select a character to view details</p>
+        )}
+      </main>
+    </div>
   );
 };
+
+export default HomePage;
