@@ -17,16 +17,25 @@ type Pages = {
   '/favicon.ico': {
     params: {};
   };
+  '/characters/:characterId': {
+    params: {
+      characterId: string;
+    };
+  };
 };
 
 type RouteFiles = {
   'root.tsx': {
     id: 'root';
-    page: '/' | '/favicon.ico';
+    page: '/' | '/favicon.ico' | '/characters/:characterId';
   };
   './routes/favicon.ts': {
     id: 'routes/favicon';
     page: '/favicon.ico';
+  };
+  './routes/CharacterDetailPage.tsx': {
+    id: 'routes/CharacterDetailPage';
+    page: '/characters/:characterId';
   };
   './routes/HomePage.tsx': {
     id: 'routes/HomePage';
@@ -37,5 +46,6 @@ type RouteFiles = {
 type RouteModules = {
   root: typeof import('./src/root.tsx');
   'routes/favicon': typeof import('./src/./routes/favicon.ts');
+  'routes/CharacterDetailPage': typeof import('./src/./routes/CharacterDetailPage.tsx');
   'routes/HomePage': typeof import('./src/./routes/HomePage.tsx');
 };

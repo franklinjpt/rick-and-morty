@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import { useQuery } from '@apollo/client/react';
+import { useNavigate } from 'react-router';
 import { HOME_PAGE_QUERY } from '../graphql/homePageQuery';
 import { SearchBar } from '../components/SearchBar';
 import { CharacterDetail } from '../components/CharacterDetail';
@@ -14,7 +15,13 @@ import type {
   HomePageQueryVariables,
 } from './home-page/types';
 
+const isMobileViewport = () =>
+  typeof window !== 'undefined' &&
+  'matchMedia' in window &&
+  window.matchMedia('(max-width: 767px)').matches;
+
 export const HomePage = () => {
+  const navigate = useNavigate();
   const filters = useCharacterFilters();
   const [selectedCharacter, setSelectedCharacter] =
     useState<CharacterWithNotes | null>(null);
@@ -77,10 +84,20 @@ export const HomePage = () => {
       ? selectedCharacterFromQuery
       : (visibleCharacters[0] ?? null);
 
+  const handleCharacterSelect = (character: CharacterWithNotes) => {
+    // Mobile uses a dedicated detail route so the content is reachable on small screens.
+    if (isMobileViewport()) {
+      navigate(`/characters/${character.id}`);
+      return;
+    }
+
+    setSelectedCharacter(character);
+  };
+
   return (
-    <div className="flex h-screen">
+    <div className="min-h-screen md:flex md:h-screen">
       {/* Left sidebar */}
-      <aside className="flex w-96 shrink-0 flex-col border-r border-gray-200 bg-[#FAFAFA]">
+      <aside className="flex min-h-screen w-full flex-col bg-[#FAFAFA] md:w-96 md:shrink-0 md:border-r md:border-gray-200">
         <div className="border-b border-gray-200 p-4">
           <h1 className="text-lg font-bold text-gray-900">
             Rick and Morty list
@@ -133,7 +150,7 @@ export const HomePage = () => {
             sortOrder={filters.starredSortOrder}
             onSortOrderChange={filters.setStarredSortOrder}
             selectedCharacterId={selected?.id ?? null}
-            onSelect={setSelectedCharacter}
+            onSelect={handleCharacterSelect}
             onToggleFavorite={toggleFavorite}
           />
           <CharacterSection
@@ -142,14 +159,14 @@ export const HomePage = () => {
             sortOrder={filters.regularSortOrder}
             onSortOrderChange={filters.setRegularSortOrder}
             selectedCharacterId={selected?.id ?? null}
-            onSelect={setSelectedCharacter}
+            onSelect={handleCharacterSelect}
             onToggleFavorite={toggleFavorite}
           />
         </div>
       </aside>
 
       {/* Right detail panel */}
-      <main className="flex flex-1 items-start overflow-y-auto bg-white pt-5">
+      <main className="hidden flex-1 items-start overflow-y-auto bg-white pt-5 md:flex">
         {selected ? (
           <CharacterDetail
             character={selected}

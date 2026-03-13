@@ -14,12 +14,14 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
+import { RouterProvider, createMemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 import type { ComponentProps } from 'react';
 import type { Character, HealthStatus, Note } from '@rick-and-morty/shared';
 import { ADD_CHARACTER_NOTE_MUTATION } from '../graphql/addCharacterNoteMutation';
 import { HOME_PAGE_QUERY } from '../graphql/homePageQuery';
 import { TOGGLE_CHARACTER_FAVORITE_MUTATION } from '../graphql/toggleCharacterFavoriteMutation';
+import { CharacterDetailPage } from './CharacterDetailPage';
 import { HomePage } from './HomePage';
 
 type HomePageQueryVariables = {
@@ -152,14 +154,49 @@ const createAddNoteMock = () => ({
   },
 });
 
-const renderHomePage = (
+const setMatchMediaMatches = (matches: boolean) => {
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    value: vi.fn().mockImplementation((query: string) => ({
+      matches,
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })),
+  });
+};
+
+const renderApp = (
   mocks: ComponentProps<typeof MockedProvider>['mocks'],
+  initialEntries: string[] = ['/'],
 ) => {
+  const router = createMemoryRouter(
+    [
+      {
+        path: '/',
+        element: <HomePage />,
+      },
+      {
+        path: '/characters/:characterId',
+        element: <CharacterDetailPage />,
+      },
+    ],
+    {
+      initialEntries,
+    },
+  );
+
   render(
     <MockedProvider mocks={mocks}>
-      <HomePage />
+      <RouterProvider router={router} />
     </MockedProvider>,
   );
+
+  return router;
 };
 
 const getSection = (title: string) =>
@@ -174,12 +211,16 @@ const getCharacterOrder = (title: string, expectedNames: string[]) =>
     .filter((name): name is string => Boolean(name));
 
 describe('HomePage', () => {
+  beforeEach(() => {
+    setMatchMediaMatches(false);
+  });
+
   afterEach(() => {
     vi.useRealTimers();
   });
 
   it('renders both sections sorted by name ascending by default', async () => {
-    renderHomePage([createHomePageQueryMock()]);
+    renderApp([createHomePageQueryMock()]);
 
     expect(await screen.findByText('Rick Sanchez')).toBeInTheDocument();
     expect(screen.getByText('Rick and Morty list')).toBeInTheDocument();
@@ -194,7 +235,7 @@ describe('HomePage', () => {
   });
 
   it('sorts each section independently', async () => {
-    renderHomePage([createHomePageQueryMock()]);
+    renderApp([createHomePageQueryMock()]);
 
     expect(await screen.findByText('Rick Sanchez')).toBeInTheDocument();
 
@@ -225,8 +266,50 @@ describe('HomePage', () => {
     ).toEqual(['Rick Sanchez', 'Abradolf Lincler']);
   });
 
+  it('navigates to the character detail page on mobile', async () => {
+    setMatchMediaMatches(true);
+
+    const router = renderApp(
+      [createHomePageQueryMock(), createHomePageQueryMock()],
+      ['/'],
+    );
+
+    expect(await screen.findByText('Rick Sanchez')).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Rick Sanchez Human/i }),
+    );
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/characters/1');
+    });
+
+    expect(
+      await screen.findByRole('button', {
+        name: 'Back to character list',
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps the desktop split view when selecting a character', async () => {
+    const router = renderApp([createHomePageQueryMock()], ['/']);
+
+    expect(await screen.findByText('Rick Sanchez')).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Rick Sanchez Human/i }),
+    );
+
+    expect(router.state.location.pathname).toBe('/');
+    expect(
+      within(screen.getByRole('main')).getByRole('heading', {
+        name: 'Rick Sanchez',
+      }),
+    ).toBeInTheDocument();
+  });
+
   it('moves a character into the starred section using the active starred sort order', async () => {
-    renderHomePage([createHomePageQueryMock(), createToggleFavoriteMock()]);
+    renderApp([createHomePageQueryMock(), createToggleFavoriteMock()]);
 
     expect(await screen.findByText('Rick Sanchez')).toBeInTheDocument();
 
@@ -260,7 +343,7 @@ describe('HomePage', () => {
   });
 
   it('adds a note for the selected character and renders it in the detail panel', async () => {
-    renderHomePage([createHomePageQueryMock(), createAddNoteMock()]);
+    renderApp([createHomePageQueryMock(), createAddNoteMock()]);
 
     expect(await screen.findByText('Rick Sanchez')).toBeInTheDocument();
 
@@ -291,7 +374,7 @@ describe('HomePage', () => {
   });
 
   it('requests filtered characters from the backend when search and filters change', async () => {
-    renderHomePage([
+    renderApp([
       createHomePageQueryMock(),
       createHomePageQueryMock(
         {
@@ -358,7 +441,7 @@ describe('HomePage', () => {
   });
 
   it('renders the filter trigger with a Pencil-style badge once filters are applied', async () => {
-    renderHomePage([createHomePageQueryMock()]);
+    renderApp([createHomePageQueryMock()]);
 
     expect(await screen.findByText('Rick Sanchez')).toBeInTheDocument();
 
@@ -377,7 +460,7 @@ describe('HomePage', () => {
   });
 
   it('clears the applied panel filters and restores the default result set', async () => {
-    renderHomePage([
+    renderApp([
       createHomePageQueryMock(),
       createHomePageQueryMock(
         {
@@ -447,10 +530,21 @@ describe('HomePage', () => {
           }),
       ),
     });
+    const router = createMemoryRouter(
+      [
+        {
+          path: '/',
+          element: <HomePage />,
+        },
+      ],
+      {
+        initialEntries: ['/'],
+      },
+    );
 
     render(
       <ApolloProvider client={client}>
-        <HomePage />
+        <RouterProvider router={router} />
       </ApolloProvider>,
     );
 

@@ -23,6 +23,14 @@ export type HomePageQueryVariables = {
   origin: string | null;
 };
 
+export const defaultHomePageQueryVariables: HomePageQueryVariables = {
+  name: null,
+  status: null,
+  species: null,
+  gender: null,
+  origin: null,
+};
+
 export type ToggleCharacterFavoriteData = {
   toggleCharacterFavorite: Character;
 };

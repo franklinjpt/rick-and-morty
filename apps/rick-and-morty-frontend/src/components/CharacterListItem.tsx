@@ -20,11 +20,13 @@ export const CharacterListItem = <TCharacter extends Character>({
   onSelect,
   onToggleFavorite,
 }: CharacterListItemProps<TCharacter>) => {
+  const selectionClasses = isSelected
+    ? 'hover:bg-gray-50 md:bg-indigo-50 md:ring-1 md:ring-indigo-200 md:hover:bg-indigo-50'
+    : 'hover:bg-gray-50';
+
   return (
     <div
-      className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors ${
-        isSelected ? 'bg-indigo-50 ring-1 ring-indigo-200' : 'hover:bg-gray-50'
-      }`}
+      className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors ${selectionClasses}`}
     >
       <button
         type="button"
