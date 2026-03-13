@@ -3,18 +3,18 @@ import { useQuery } from '@apollo/client/react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import type { Character } from '@rick-and-morty/shared';
 import { CharacterDetail } from '../components/CharacterDetail';
+import { CharacterBrowserSidebar } from '../components/home-page/CharacterBrowserSidebar';
 import { HOME_PAGE_QUERY } from '../graphql/homePageQuery';
 import { CHARACTER_NOTES_QUERY } from '../graphql/characterNotesQuery';
-import { CharacterBrowserSidebar } from './home-page/CharacterBrowserSidebar';
-import { useCharacterFilters } from './home-page/useCharacterFilters';
-import { useCharacterMutations } from './home-page/useCharacterMutations';
+import { useCharacterFilters } from '../hooks/home-page/useCharacterFilters';
+import { useCharacterMutations } from '../hooks/home-page/useCharacterMutations';
 import type {
   CharacterRouteState,
   CharacterNotesQueryData,
   CharacterNotesQueryVariables,
   HomePageQueryData,
   HomePageQueryVariables,
-} from './home-page/types';
+} from '../lib/home-page/types';
 
 const isMobileViewport = () =>
   typeof window !== 'undefined' &&

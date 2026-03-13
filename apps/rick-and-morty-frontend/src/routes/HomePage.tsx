@@ -4,16 +4,16 @@ import type { Character } from '@rick-and-morty/shared';
 import { HOME_PAGE_QUERY } from '../graphql/homePageQuery';
 import { CHARACTER_NOTES_QUERY } from '../graphql/characterNotesQuery';
 import { CharacterDetail } from '../components/CharacterDetail';
-import { CharacterBrowserSidebar } from './home-page/CharacterBrowserSidebar';
-import { useCharacterFilters } from './home-page/useCharacterFilters';
-import { useCharacterMutations } from './home-page/useCharacterMutations';
+import { CharacterBrowserSidebar } from '../components/home-page/CharacterBrowserSidebar';
+import { useCharacterFilters } from '../hooks/home-page/useCharacterFilters';
+import { useCharacterMutations } from '../hooks/home-page/useCharacterMutations';
 import type {
   CharacterRouteState,
   CharacterNotesQueryData,
   CharacterNotesQueryVariables,
   HomePageQueryData,
   HomePageQueryVariables,
-} from './home-page/types';
+} from '../lib/home-page/types';
 
 export const HomePage = () => {
   const navigate = useNavigate();
@@ -23,6 +23,7 @@ export const HomePage = () => {
     initialStarredSortOrder: routeState?.starredSortOrder,
     initialRegularSortOrder: routeState?.regularSortOrder,
   });
+
   const { data, previousData, error, loading } = useQuery<
     HomePageQueryData,
     HomePageQueryVariables
@@ -30,6 +31,7 @@ export const HomePage = () => {
     variables: filters.queryVariables,
   });
   const queryData = data ?? previousData;
+
   const { addNote, isAddingNote, toggleFavorite } = useCharacterMutations(
     filters.queryVariables,
   );
@@ -45,6 +47,7 @@ export const HomePage = () => {
         visibleCharacters: [],
       };
   const selectedCharacter = visibleCharacters[0] ?? null;
+
   const { data: notesData } = useQuery<
     CharacterNotesQueryData,
     CharacterNotesQueryVariables

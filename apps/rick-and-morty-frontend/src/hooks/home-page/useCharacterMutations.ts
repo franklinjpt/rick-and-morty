@@ -13,7 +13,7 @@ import type {
   HomePageQueryVariables,
   ToggleCharacterFavoriteData,
   ToggleCharacterFavoriteVariables,
-} from './types';
+} from '../../lib/home-page/types';
 
 const updateCharacterList = (
   currentData: HomePageQueryData,

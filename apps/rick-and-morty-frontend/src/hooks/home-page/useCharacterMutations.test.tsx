@@ -17,7 +17,7 @@ import type {
   CharacterNotesQueryVariables,
   HomePageQueryData,
   HomePageQueryVariables,
-} from './types';
+} from '../../lib/home-page/types';
 
 const defaultVariables: HomePageQueryVariables = {
   name: null,

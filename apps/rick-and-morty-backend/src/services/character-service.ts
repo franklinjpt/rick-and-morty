@@ -28,48 +28,56 @@ type CharacterCacheClient = {
 const CHARACTER_SEARCH_CACHE_KEY_PREFIX = 'characters:search:';
 const CHARACTER_SEARCH_CACHE_TTL_SECONDS = 300;
 
-const normalizeFilters = (filters?: CharacterFilters): CharacterFilters => ({
-  ...(filters?.name?.trim() ? { name: filters.name.trim() } : {}),
-  ...(filters?.status ? { status: filters.status } : {}),
-  ...(filters?.species?.trim() ? { species: filters.species.trim() } : {}),
-  ...(filters?.gender ? { gender: filters.gender } : {}),
-  ...(filters?.origin?.trim() ? { origin: filters.origin.trim() } : {}),
-});
+const TEXT_FILTER_FIELDS = ['name', 'species', 'origin'] as const;
+const EXACT_FILTER_FIELDS = ['status', 'gender'] as const;
 
-const buildCharacterSearchCacheKey = (filters?: CharacterFilters) =>
-  `${CHARACTER_SEARCH_CACHE_KEY_PREFIX}${JSON.stringify({
-    name: filters?.name?.toLowerCase() ?? '',
-    status: filters?.status ?? '',
-    species: filters?.species?.toLowerCase() ?? '',
-    gender: filters?.gender ?? '',
-    origin: filters?.origin?.toLowerCase() ?? '',
-  })}`;
+const normalizeFilters = (filters?: CharacterFilters): CharacterFilters => {
+  if (!filters) return {};
 
-const createCharacterWhere = (filters?: CharacterFilters) => ({
-  ...(filters?.name
-    ? {
-        name: {
-          [Op.iLike]: `%${filters.name}%`,
-        },
-      }
-    : {}),
-  ...(filters?.status ? { status: filters.status } : {}),
-  ...(filters?.species
-    ? {
-        species: {
-          [Op.iLike]: `%${filters.species}%`,
-        },
-      }
-    : {}),
-  ...(filters?.gender ? { gender: filters.gender } : {}),
-  ...(filters?.origin
-    ? {
-        origin: {
-          [Op.iLike]: `%${filters.origin}%`,
-        },
-      }
-    : {}),
-});
+  const result: CharacterFilters = {};
+
+  for (const field of TEXT_FILTER_FIELDS) {
+    const trimmed = filters[field]?.trim();
+    if (trimmed) result[field] = trimmed;
+  }
+
+  if (filters.status) result.status = filters.status;
+  if (filters.gender) result.gender = filters.gender;
+
+  return result;
+};
+
+const buildCharacterSearchCacheKey = (filters?: CharacterFilters) => {
+  const key: Record<string, string> = {};
+
+  for (const field of TEXT_FILTER_FIELDS) {
+    key[field] = filters?.[field]?.toLowerCase() ?? '';
+  }
+
+  for (const field of EXACT_FILTER_FIELDS) {
+    key[field] = filters?.[field] ?? '';
+  }
+
+  return `${CHARACTER_SEARCH_CACHE_KEY_PREFIX}${JSON.stringify(key)}`;
+};
+
+const createCharacterWhere = (filters?: CharacterFilters) => {
+  if (!filters) return {};
+
+  const where: Record<string, unknown> = {};
+
+  for (const field of TEXT_FILTER_FIELDS) {
+    if (filters[field]) {
+      where[field] = { [Op.iLike]: `%${filters[field]}%` };
+    }
+  }
+
+  for (const field of EXACT_FILTER_FIELDS) {
+    if (filters[field]) where[field] = filters[field];
+  }
+
+  return where;
+};
 
 const invalidateCharacterSearchCache = async (cache: CharacterCacheClient) => {
   for await (const matchedKeys of cache.scanIterator({
@@ -77,10 +85,7 @@ const invalidateCharacterSearchCache = async (cache: CharacterCacheClient) => {
     COUNT: 100,
   })) {
     const keys = Array.isArray(matchedKeys) ? matchedKeys : [matchedKeys];
-
-    for (const key of keys) {
-      await cache.del(key);
-    }
+    await Promise.all(keys.map((key) => cache.del(key)));
   }
 };
 

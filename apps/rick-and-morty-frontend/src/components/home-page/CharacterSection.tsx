@@ -1,6 +1,6 @@
 import type { Character } from '@rick-and-morty/shared';
-import { CharacterListItem } from '../../components/CharacterListItem';
-import type { SortOrder } from './types';
+import { CharacterListItem } from '../CharacterListItem';
+import type { SortOrder } from '../../lib/home-page/types';
 
 type CharacterSectionProps = {
   title: string;

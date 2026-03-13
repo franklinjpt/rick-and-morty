@@ -9,7 +9,7 @@ import type {
   CharacterStatusFilter,
   HomePageQueryVariables,
   SortOrder,
-} from './types';
+} from '../../lib/home-page/types';
 
 const SEARCH_DEBOUNCE_MS = 300;
 const CHARACTER_FILTER_PARAM = 'character';

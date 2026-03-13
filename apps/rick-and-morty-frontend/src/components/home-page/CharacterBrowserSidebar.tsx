@@ -1,10 +1,10 @@
 import { SlidersHorizontal } from 'lucide-react';
 import type { Character } from '@rick-and-morty/shared';
 import type { ComponentProps } from 'react';
-import { SearchBar } from '../../components/SearchBar';
-import { CharacterFilterPanel } from '../../components/CharacterFilterPanel';
+import { CharacterFilterPanel } from '../CharacterFilterPanel';
+import { SearchBar } from '../SearchBar';
 import { CharacterSection } from './CharacterSection';
-import type { SortOrder } from './types';
+import type { SortOrder } from '../../lib/home-page/types';
 
 type CharacterBrowserSidebarProps = {
   searchInput: string;

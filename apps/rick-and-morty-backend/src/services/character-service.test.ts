@@ -63,7 +63,7 @@ describe('createCharacterService', () => {
     ]);
 
     expect(cache.get).toHaveBeenCalledWith(
-      'characters:search:{"name":"rick","status":"Alive","species":"human","gender":"Male","origin":"earth"}',
+      'characters:search:{"name":"rick","species":"human","origin":"earth","status":"Alive","gender":"Male"}',
     );
     expect(findAll).toHaveBeenCalledWith({
       where: {
@@ -82,7 +82,7 @@ describe('createCharacterService', () => {
       order: [['id', 'ASC']],
     });
     expect(cache.setEx).toHaveBeenCalledWith(
-      'characters:search:{"name":"rick","status":"Alive","species":"human","gender":"Male","origin":"earth"}',
+      'characters:search:{"name":"rick","species":"human","origin":"earth","status":"Alive","gender":"Male"}',
       300,
       JSON.stringify([
         {
