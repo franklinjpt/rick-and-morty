@@ -1,5 +1,6 @@
 import {
   GraphQLBoolean,
+  GraphQLEnumType,
   GraphQLList,
   GraphQLInt,
   GraphQLNonNull,
@@ -11,6 +12,25 @@ import type { AppServices } from '../services/app-services.js';
 import { createCharacterType } from './types/character.js';
 import { healthStatusType } from './types/healthStatus.js';
 import { noteType } from './types/note.js';
+
+const characterStatusFilterType = new GraphQLEnumType({
+  name: 'CharacterStatusFilter',
+  values: {
+    Alive: { value: 'Alive' },
+    Dead: { value: 'Dead' },
+    unknown: { value: 'unknown' },
+  },
+});
+
+const characterGenderFilterType = new GraphQLEnumType({
+  name: 'CharacterGenderFilter',
+  values: {
+    Female: { value: 'Female' },
+    Male: { value: 'Male' },
+    Genderless: { value: 'Genderless' },
+    unknown: { value: 'unknown' },
+  },
+});
 
 export const createAppSchema = (services: AppServices) => {
   const characterType = createCharacterType(services);
@@ -27,7 +47,24 @@ export const createAppSchema = (services: AppServices) => {
           type: new GraphQLNonNull(
             new GraphQLList(new GraphQLNonNull(characterType)),
           ),
-          resolve: () => services.listCharacters(),
+          args: {
+            name: {
+              type: GraphQLString,
+            },
+            status: {
+              type: characterStatusFilterType,
+            },
+            species: {
+              type: GraphQLString,
+            },
+            gender: {
+              type: characterGenderFilterType,
+            },
+            origin: {
+              type: GraphQLString,
+            },
+          },
+          resolve: (_source, args) => services.listCharacters(args),
         },
       },
     }),

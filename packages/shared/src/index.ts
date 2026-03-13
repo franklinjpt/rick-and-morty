@@ -11,6 +11,14 @@ export type HealthStatus = {
 export type CharacterStatus = 'Alive' | 'Dead' | 'unknown';
 export type CharacterGender = 'Female' | 'Male' | 'Genderless' | 'unknown';
 
+export type CharacterFilters = {
+  name?: string;
+  status?: CharacterStatus;
+  species?: string;
+  gender?: CharacterGender;
+  origin?: string;
+};
+
 export type Character = {
   id: number;
   name: string;

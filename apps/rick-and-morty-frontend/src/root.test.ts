@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
 import { links } from './root';
 
 describe('root links', () => {
@@ -12,9 +12,7 @@ describe('root links', () => {
   });
 
   it('ships the favicon asset referenced by the document head', () => {
-    const faviconPath = fileURLToPath(
-      new URL('../public/favicon.svg', import.meta.url),
-    );
+    const faviconPath = resolve(process.cwd(), 'public/favicon.svg');
 
     expect(existsSync(faviconPath)).toBe(true);
   });

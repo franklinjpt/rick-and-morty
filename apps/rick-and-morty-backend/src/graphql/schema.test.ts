@@ -1,5 +1,6 @@
 import { graphql } from 'graphql';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import type { AppServices } from '../services/app-services.js';
 import { createAppSchema } from './schema.js';
 
 describe('createAppSchema', () => {
@@ -48,6 +49,18 @@ describe('createAppSchema', () => {
   });
 
   it('returns characters from the service layer', async () => {
+    const listCharacters: AppServices['listCharacters'] = async () => [
+      {
+        id: 1,
+        name: 'Rick Sanchez',
+        species: 'Human',
+        status: 'Alive',
+        gender: 'Male',
+        origin: 'Earth (C-137)',
+        image: 'https://rickandmortyapi.com/api/character/avatar/1.jpeg',
+        isFavorite: false,
+      },
+    ];
     const schema = createAppSchema({
       getHealthStatus: async () => ({
         status: 'ok',
@@ -56,18 +69,7 @@ describe('createAppSchema', () => {
         database: 'connected',
         cache: 'connected',
       }),
-      listCharacters: async () => [
-        {
-          id: 1,
-          name: 'Rick Sanchez',
-          species: 'Human',
-          status: 'Alive',
-          gender: 'Male',
-          origin: 'Earth (C-137)',
-          image: 'https://rickandmortyapi.com/api/character/avatar/1.jpeg',
-          isFavorite: false,
-        },
-      ],
+      listCharacters,
       listCharacterNotes: async () => [],
       toggleCharacterFavorite: async () => {
         throw new Error('toggleCharacterFavorite should not be called');
@@ -105,6 +107,66 @@ describe('createAppSchema', () => {
           isFavorite: false,
         },
       ],
+    });
+  });
+
+  it('passes character filters into the service layer', async () => {
+    const listCharacters = vi.fn().mockResolvedValue([]);
+    const schema = createAppSchema({
+      getHealthStatus: async () => ({
+        status: 'ok',
+        timestamp: '2026-03-13T00:00:00.000Z',
+        uptimeSeconds: 5,
+        database: 'connected',
+        cache: 'connected',
+      }),
+      listCharacters,
+      listCharacterNotes: async () => [],
+      toggleCharacterFavorite: async () => {
+        throw new Error('toggleCharacterFavorite should not be called');
+      },
+      addCharacterNote: async () => {
+        throw new Error('addCharacterNote should not be called');
+      },
+    });
+
+    const result = await graphql({
+      schema,
+      source: `
+        query CharacterFilters(
+          $name: String
+          $status: CharacterStatusFilter
+          $species: String
+          $gender: CharacterGenderFilter
+          $origin: String
+        ) {
+          characters(
+            name: $name
+            status: $status
+            species: $species
+            gender: $gender
+            origin: $origin
+          ) {
+            id
+          }
+        }
+      `,
+      variableValues: {
+        name: 'rick',
+        status: 'Alive',
+        species: 'Human',
+        gender: 'Male',
+        origin: 'Earth',
+      },
+    });
+
+    expect(result.errors).toBeUndefined();
+    expect(listCharacters).toHaveBeenCalledWith({
+      name: 'rick',
+      status: 'Alive',
+      species: 'Human',
+      gender: 'Male',
+      origin: 'Earth',
     });
   });
 

@@ -1,7 +1,13 @@
 import { gql } from '@apollo/client';
 
 export const HOME_PAGE_QUERY = gql`
-  query HomePageQuery {
+  query HomePageQuery(
+    $name: String
+    $status: CharacterStatusFilter
+    $species: String
+    $gender: CharacterGenderFilter
+    $origin: String
+  ) {
     health {
       status
       timestamp
@@ -9,7 +15,13 @@ export const HOME_PAGE_QUERY = gql`
       database
       cache
     }
-    characters {
+    characters(
+      name: $name
+      status: $status
+      species: $species
+      gender: $gender
+      origin: $origin
+    ) {
       id
       name
       species

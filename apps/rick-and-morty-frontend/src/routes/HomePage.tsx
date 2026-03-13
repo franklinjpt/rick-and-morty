@@ -1,14 +1,23 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import { useMutation, useQuery } from '@apollo/client/react';
-import type { Character, HealthStatus, Note } from '@rick-and-morty/shared';
+import type {
+  Character,
+  CharacterGender,
+  CharacterStatus,
+  HealthStatus,
+  Note,
+} from '@rick-and-morty/shared';
 import { ADD_CHARACTER_NOTE_MUTATION } from '../graphql/addCharacterNoteMutation';
 import { HOME_PAGE_QUERY } from '../graphql/homePageQuery';
 import { TOGGLE_CHARACTER_FAVORITE_MUTATION } from '../graphql/toggleCharacterFavoriteMutation';
 import { SearchBar } from '../components/SearchBar';
 import { CharacterListItem } from '../components/CharacterListItem';
 import { CharacterDetail } from '../components/CharacterDetail';
-import { CharacterFilterPanel } from '../components/CharacterFilterPanel';
+import {
+  CharacterFilterPanel,
+  type CharacterSpeciesFilter,
+} from '../components/CharacterFilterPanel';
 
 type CharacterWithNotes = Character & {
   notes: Note[];
@@ -17,6 +26,14 @@ type CharacterWithNotes = Character & {
 type HomePageQueryData = {
   health: HealthStatus;
   characters: CharacterWithNotes[];
+};
+
+type HomePageQueryVariables = {
+  name: string | null;
+  status: CharacterStatus | null;
+  species: string | null;
+  gender: CharacterGender | null;
+  origin: string | null;
 };
 
 type ToggleCharacterFavoriteData = {
@@ -38,6 +55,10 @@ type AddCharacterNoteVariables = {
 };
 
 type SortOrder = 'asc' | 'desc';
+type CharacterFilter = 'all' | 'starred' | 'others';
+type CharacterStatusFilter = 'all' | CharacterStatus;
+type CharacterGenderFilter = 'all' | CharacterGender;
+const SEARCH_DEBOUNCE_MS = 300;
 
 const updateCharacterList = (
   currentData: HomePageQueryData,
@@ -105,15 +126,52 @@ const sortCharactersByName = (
     .map(({ character }) => character);
 
 export const HomePage = () => {
-  const { data, error, loading } = useQuery<HomePageQueryData>(HOME_PAGE_QUERY);
   const [selectedCharacter, setSelectedCharacter] =
     useState<CharacterWithNotes | null>(null);
-  const [search, setSearch] = useState('');
+  const [searchInput, setSearchInput] = useState('');
+  const [searchFilter, setSearchFilter] = useState('');
   const [showFilters, setShowFilters] = useState(false);
-  const [characterFilter, setCharacterFilter] = useState('all');
-  const [speciesFilter, setSpeciesFilter] = useState('all');
+  const [characterFilter, setCharacterFilter] =
+    useState<CharacterFilter>('all');
+  const [speciesFilter, setSpeciesFilter] =
+    useState<CharacterSpeciesFilter>('all');
+  const [draftSpeciesFilter, setDraftSpeciesFilter] =
+    useState<CharacterSpeciesFilter>('all');
+  const [statusFilter, setStatusFilter] =
+    useState<CharacterStatusFilter>('all');
+  const [draftStatusFilter, setDraftStatusFilter] =
+    useState<CharacterStatusFilter>('all');
+  const [genderFilter, setGenderFilter] =
+    useState<CharacterGenderFilter>('all');
+  const [draftGenderFilter, setDraftGenderFilter] =
+    useState<CharacterGenderFilter>('all');
+  const [originFilter, setOriginFilter] = useState('');
+  const [draftOriginFilter, setDraftOriginFilter] = useState('');
   const [starredSortOrder, setStarredSortOrder] = useState<SortOrder>('asc');
   const [regularSortOrder, setRegularSortOrder] = useState<SortOrder>('asc');
+
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => {
+      setSearchFilter(searchInput.trim());
+    }, SEARCH_DEBOUNCE_MS);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [searchInput]);
+
+  const queryVariables: HomePageQueryVariables = {
+    name: searchFilter || null,
+    status: statusFilter === 'all' ? null : statusFilter,
+    species: speciesFilter === 'all' ? null : speciesFilter,
+    gender: genderFilter === 'all' ? null : genderFilter,
+    origin: originFilter.trim() || null,
+  };
+  const { data, previousData, error, loading } = useQuery<
+    HomePageQueryData,
+    HomePageQueryVariables
+  >(HOME_PAGE_QUERY, {
+    variables: queryVariables,
+  });
+  const queryData = data ?? previousData;
   const [toggleCharacterFavorite] = useMutation<
     ToggleCharacterFavoriteData,
     ToggleCharacterFavoriteVariables
@@ -125,6 +183,7 @@ export const HomePage = () => {
 
       const currentData = cache.readQuery<HomePageQueryData>({
         query: HOME_PAGE_QUERY,
+        variables: queryVariables,
       });
 
       if (!currentData) {
@@ -133,6 +192,7 @@ export const HomePage = () => {
 
       cache.writeQuery<HomePageQueryData>({
         query: HOME_PAGE_QUERY,
+        variables: queryVariables,
         data: updateCharacterList(
           currentData,
           mutationData.toggleCharacterFavorite,
@@ -151,6 +211,7 @@ export const HomePage = () => {
 
       const currentData = cache.readQuery<HomePageQueryData>({
         query: HOME_PAGE_QUERY,
+        variables: queryVariables,
       });
 
       if (!currentData) {
@@ -159,15 +220,24 @@ export const HomePage = () => {
 
       cache.writeQuery<HomePageQueryData>({
         query: HOME_PAGE_QUERY,
+        variables: queryVariables,
         data: updateCharacterNotes(currentData, mutationData.addCharacterNote),
       });
     },
   });
 
   const activeFilterCount =
-    (characterFilter !== 'all' ? 1 : 0) + (speciesFilter !== 'all' ? 1 : 0);
+    (searchFilter ? 1 : 0) +
+    (characterFilter !== 'all' ? 1 : 0) +
+    (statusFilter !== 'all' ? 1 : 0) +
+    (speciesFilter !== 'all' ? 1 : 0) +
+    (genderFilter !== 'all' ? 1 : 0) +
+    (originFilter.trim() ? 1 : 0);
+  const activeFilterLabel = `${activeFilterCount} ${
+    activeFilterCount === 1 ? 'Filter' : 'Filters'
+  }`;
 
-  if (loading) {
+  if (loading && !queryData) {
     return (
       <div className="flex h-screen items-center justify-center">
         <p className="text-lg text-gray-500">
@@ -177,7 +247,7 @@ export const HomePage = () => {
     );
   }
 
-  if (error || !data) {
+  if (error && !queryData) {
     return (
       <div className="flex h-screen items-center justify-center">
         <div className="text-center">
@@ -193,18 +263,16 @@ export const HomePage = () => {
     );
   }
 
-  const filteredCharacters = data.characters.filter((c) => {
-    const matchesSearch = c.name.toLowerCase().includes(search.toLowerCase());
-    const matchesSpecies =
-      speciesFilter === 'all' || c.species === speciesFilter;
-    return matchesSearch && matchesSpecies;
-  });
+  if (!queryData) {
+    return null;
+  }
+
   const starredCharacters = sortCharactersByName(
-    filteredCharacters.filter((c) => c.isFavorite),
+    queryData.characters.filter((c) => c.isFavorite),
     starredSortOrder,
   );
   const regularCharacters = sortCharactersByName(
-    filteredCharacters.filter((c) => !c.isFavorite),
+    queryData.characters.filter((c) => !c.isFavorite),
     regularSortOrder,
   );
   const visibleStarredCharacters =
@@ -216,7 +284,7 @@ export const HomePage = () => {
     ...visibleRegularCharacters,
   ];
   const selectedCharacterFromQuery = selectedCharacter
-    ? (data.characters.find(
+    ? (queryData.characters.find(
         (character) => character.id === selectedCharacter.id,
       ) ?? null)
     : null;
@@ -241,6 +309,38 @@ export const HomePage = () => {
         },
       },
     });
+  };
+
+  const handleFilterPanelToggle = () => {
+    if (!showFilters) {
+      setDraftStatusFilter(statusFilter);
+      setDraftSpeciesFilter(speciesFilter);
+      setDraftGenderFilter(genderFilter);
+      setDraftOriginFilter(originFilter);
+    }
+
+    setShowFilters(!showFilters);
+  };
+
+  const handleApplyFilters = () => {
+    setStatusFilter(draftStatusFilter);
+    setSpeciesFilter(draftSpeciesFilter);
+    setGenderFilter(draftGenderFilter);
+    setOriginFilter(draftOriginFilter);
+    setShowFilters(false);
+  };
+
+  const handleClearFilters = () => {
+    setCharacterFilter('all');
+    setStatusFilter('all');
+    setSpeciesFilter('all');
+    setGenderFilter('all');
+    setOriginFilter('');
+    setDraftStatusFilter('all');
+    setDraftSpeciesFilter('all');
+    setDraftGenderFilter('all');
+    setDraftOriginFilter('');
+    setShowFilters(false);
   };
 
   const handleAddNote = async (
@@ -279,37 +379,49 @@ export const HomePage = () => {
         <div className="space-y-3 p-4">
           <div className="flex items-center gap-2">
             <div className="flex-1">
-              <SearchBar value={search} onChange={setSearch} />
+              <SearchBar value={searchInput} onChange={setSearchInput} />
             </div>
             <button
               type="button"
-              onClick={() => setShowFilters(!showFilters)}
+              onClick={handleFilterPanelToggle}
               aria-label="Toggle filters"
-              className="relative rounded-lg bg-gray-100 p-2.5 text-gray-500 transition-colors hover:bg-gray-200"
+              className={`flex items-center gap-2 rounded-lg border px-3 py-2 transition-colors ${
+                showFilters
+                  ? 'border-[#D8C4F7] bg-[#EEE3FF] text-[#5A3696]'
+                  : 'border-[#E5E7EB] bg-white text-[#6B7280] hover:border-[#D8C4F7] hover:text-[#5A3696]'
+              }`}
             >
               <SlidersHorizontal className="h-4 w-4" />
-              {activeFilterCount > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-indigo-600 text-[10px] font-bold text-white">
-                  {activeFilterCount}
+              <span className="text-sm font-medium leading-5">Filter</span>
+              {activeFilterCount > 0 ? (
+                <span className="rounded-full bg-[#63D83833] px-3 py-0.5 text-sm font-normal leading-5 text-[#3B8520]">
+                  {activeFilterLabel}
                 </span>
-              )}
+              ) : null}
             </button>
           </div>
 
           {showFilters && (
             <CharacterFilterPanel
               characterFilter={characterFilter}
-              speciesFilter={speciesFilter}
+              speciesFilter={draftSpeciesFilter}
+              statusFilter={draftStatusFilter}
+              genderFilter={draftGenderFilter}
+              originFilter={draftOriginFilter}
               onCharacterFilterChange={setCharacterFilter}
-              onSpeciesFilterChange={setSpeciesFilter}
-              onApply={() => setShowFilters(false)}
+              onSpeciesFilterChange={setDraftSpeciesFilter}
+              onStatusFilterChange={setDraftStatusFilter}
+              onGenderFilterChange={setDraftGenderFilter}
+              onOriginFilterChange={setDraftOriginFilter}
+              onApply={handleApplyFilters}
+              onClear={handleClearFilters}
             />
           )}
         </div>
 
         <div className="flex-1 overflow-y-auto px-2 pb-4">
           {activeFilterCount > 0 && (
-            <p className="px-2 pb-2 text-xs font-medium text-indigo-600">
+            <p className="px-2 pb-2 text-base font-normal text-[#2563EB]">
               {visibleCharacters.length} Results
             </p>
           )}

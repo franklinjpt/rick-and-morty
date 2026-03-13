@@ -21,7 +21,7 @@ export const startServer = async () => {
 
   const app = createApp(env, {
     ...createHealthService(sequelize, redisClient),
-    ...createCharacterService(models),
+    ...createCharacterService(models, redisClient),
     ...createNoteService(models),
   });
 

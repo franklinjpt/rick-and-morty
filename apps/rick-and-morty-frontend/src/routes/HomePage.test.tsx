@@ -1,17 +1,42 @@
-import { MockedProvider } from '@apollo/client/testing/react';
 import {
+  ApolloClient,
+  ApolloLink,
+  InMemoryCache,
+  Observable,
+} from '@apollo/client';
+import { MockedProvider } from '@apollo/client/testing/react';
+import { ApolloProvider } from '@apollo/client/react';
+import {
+  act,
   fireEvent,
   render,
   screen,
   waitFor,
   within,
 } from '@testing-library/react';
+import { vi } from 'vitest';
 import type { ComponentProps } from 'react';
 import type { Character, HealthStatus, Note } from '@rick-and-morty/shared';
 import { ADD_CHARACTER_NOTE_MUTATION } from '../graphql/addCharacterNoteMutation';
 import { HOME_PAGE_QUERY } from '../graphql/homePageQuery';
 import { TOGGLE_CHARACTER_FAVORITE_MUTATION } from '../graphql/toggleCharacterFavoriteMutation';
 import { HomePage } from './HomePage';
+
+type HomePageQueryVariables = {
+  name: string | null;
+  status: Character['status'] | null;
+  species: string | null;
+  gender: Character['gender'] | null;
+  origin: string | null;
+};
+
+const defaultHomePageVariables: HomePageQueryVariables = {
+  name: null,
+  status: null,
+  species: null,
+  gender: null,
+  origin: null,
+};
 
 const health: HealthStatus = {
   status: 'ok',
@@ -72,14 +97,18 @@ const characters: CharacterWithNotes[] = [
   },
 ];
 
-const createHomePageQueryMock = () => ({
+const createHomePageQueryMock = (
+  variables: HomePageQueryVariables = defaultHomePageVariables,
+  resultCharacters = characters,
+) => ({
   request: {
     query: HOME_PAGE_QUERY,
+    variables,
   },
   result: {
     data: {
       health,
-      characters,
+      characters: resultCharacters,
     },
   },
 });
@@ -145,6 +174,10 @@ const getCharacterOrder = (title: string, expectedNames: string[]) =>
     .filter((name): name is string => Boolean(name));
 
 describe('HomePage', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('renders both sections sorted by name ascending by default', async () => {
     renderHomePage([createHomePageQueryMock()]);
 
@@ -255,5 +288,210 @@ describe('HomePage', () => {
         screen.getByRole('textbox', { name: 'Add a note for Rick Sanchez' }),
       ).toHaveValue('');
     });
+  });
+
+  it('requests filtered characters from the backend when search and filters change', async () => {
+    renderHomePage([
+      createHomePageQueryMock(),
+      createHomePageQueryMock(
+        {
+          name: null,
+          status: 'Alive',
+          species: 'Human',
+          gender: 'Female',
+          origin: 'Replacement',
+        },
+        [characters[2]!],
+      ),
+      createHomePageQueryMock(
+        {
+          name: 'Beth',
+          status: 'Alive',
+          species: 'Human',
+          gender: 'Female',
+          origin: 'Replacement',
+        },
+        [characters[2]!],
+      ),
+    ]);
+
+    expect(await screen.findByText('Rick Sanchez')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Toggle filters' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Alive' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Female' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Human' }));
+    fireEvent.change(screen.getByLabelText('Origin'), {
+      target: {
+        value: 'Replacement',
+      },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Filter' }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { name: 'Beth Smith' }),
+      ).toBeInTheDocument();
+      expect(screen.queryByText('Rick Sanchez')).not.toBeInTheDocument();
+      expect(screen.getByText('STARRED CHARACTERS(1)')).toBeInTheDocument();
+      expect(screen.getByText('CHARACTERS(0)')).toBeInTheDocument();
+      expect(screen.getByText('4 Filters')).toBeInTheDocument();
+      expect(screen.getByText('1 Results')).toHaveClass('text-[#2563EB]');
+    });
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search by name' }), {
+      target: {
+        value: 'Beth',
+      },
+    });
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { name: 'Beth Smith' }),
+      ).toBeInTheDocument();
+      expect(screen.queryByText('Rick Sanchez')).not.toBeInTheDocument();
+      expect(screen.getByText('STARRED CHARACTERS(1)')).toBeInTheDocument();
+      expect(screen.getByText('CHARACTERS(0)')).toBeInTheDocument();
+      expect(screen.getByText('5 Filters')).toBeInTheDocument();
+      expect(screen.getByText('1 Results')).toHaveClass('text-[#2563EB]');
+    });
+  });
+
+  it('renders the filter trigger with a Pencil-style badge once filters are applied', async () => {
+    renderHomePage([createHomePageQueryMock()]);
+
+    expect(await screen.findByText('Rick Sanchez')).toBeInTheDocument();
+
+    const filterToggle = screen.getByRole('button', { name: 'Toggle filters' });
+
+    expect(within(filterToggle).getByText('Filter')).toBeInTheDocument();
+    expect(
+      within(filterToggle).queryByText(/^\d+\sFilter/),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(filterToggle);
+    fireEvent.click(screen.getByRole('button', { name: 'Alive' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Filter' }));
+
+    expect(within(filterToggle).getByText('1 Filter')).toBeInTheDocument();
+  });
+
+  it('clears the applied panel filters and restores the default result set', async () => {
+    renderHomePage([
+      createHomePageQueryMock(),
+      createHomePageQueryMock(
+        {
+          name: null,
+          status: 'Alive',
+          species: 'Human',
+          gender: 'Female',
+          origin: 'Replacement',
+        },
+        [characters[2]!],
+      ),
+      createHomePageQueryMock(),
+    ]);
+
+    expect(await screen.findByText('Rick Sanchez')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Toggle filters' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Alive' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Female' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Human' }));
+    fireEvent.change(screen.getByLabelText('Origin'), {
+      target: {
+        value: 'Replacement',
+      },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Filter' }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { name: 'Beth Smith' }),
+      ).toBeInTheDocument();
+      expect(screen.queryByText('Rick Sanchez')).not.toBeInTheDocument();
+      expect(screen.getByText('4 Filters')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Toggle filters' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Rick Sanchez')).toBeInTheDocument();
+      expect(screen.getByText('Morty Smith')).toBeInTheDocument();
+      expect(screen.queryByText('4 Filters')).not.toBeInTheDocument();
+      expect(screen.queryByText('4 Results')).not.toBeInTheDocument();
+    });
+  });
+
+  it('keeps the search input focused and debounces backend searches while typing', async () => {
+    const querySpy = vi.fn();
+
+    const client = new ApolloClient({
+      cache: new InMemoryCache(),
+      link: new ApolloLink(
+        (operation) =>
+          new Observable((observer) => {
+            querySpy(operation.variables as HomePageQueryVariables);
+
+            observer.next({
+              data: {
+                health,
+                characters:
+                  operation.variables.name === 'Beth'
+                    ? [characters[2]!]
+                    : characters,
+              },
+            });
+            observer.complete();
+          }),
+      ),
+    });
+
+    render(
+      <ApolloProvider client={client}>
+        <HomePage />
+      </ApolloProvider>,
+    );
+
+    const searchInput = await screen.findByRole('textbox', {
+      name: 'Search by name',
+    });
+
+    vi.useFakeTimers();
+
+    searchInput.focus();
+    fireEvent.change(searchInput, {
+      target: {
+        value: 'Beth',
+      },
+    });
+
+    expect(searchInput).toHaveFocus();
+    expect(searchInput).toHaveValue('Beth');
+    expect(querySpy).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(299);
+    });
+
+    expect(querySpy).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+
+    expect(querySpy).toHaveBeenCalledTimes(2);
+
+    vi.useRealTimers();
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { name: 'Beth Smith' }),
+      ).toBeInTheDocument();
+    });
+
+    expect(searchInput).toHaveFocus();
+    expect(searchInput).toHaveValue('Beth');
   });
 });
