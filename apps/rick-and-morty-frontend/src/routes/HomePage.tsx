@@ -23,6 +23,8 @@ type ToggleCharacterFavoriteVariables = {
   isFavorite: boolean;
 };
 
+type SortOrder = 'asc' | 'desc';
+
 const updateCharacterList = (
   currentData: HomePageQueryData,
   updatedCharacter: Character,
@@ -33,6 +35,30 @@ const updateCharacterList = (
   ),
 });
 
+const sortCharactersByName = (
+  characters: Character[],
+  sortOrder: SortOrder,
+): Character[] =>
+  characters
+    .map((character, index) => ({ character, index }))
+    .sort((left, right) => {
+      const direction = sortOrder === 'asc' ? 1 : -1;
+      const comparison = left.character.name.localeCompare(
+        right.character.name,
+        undefined,
+        {
+          sensitivity: 'base',
+        },
+      );
+
+      if (comparison !== 0) {
+        return comparison * direction;
+      }
+
+      return left.index - right.index;
+    })
+    .map(({ character }) => character);
+
 export const HomePage = () => {
   const { data, error, loading } = useQuery<HomePageQueryData>(HOME_PAGE_QUERY);
   const [selectedCharacter, setSelectedCharacter] = useState<Character | null>(
@@ -42,6 +68,8 @@ export const HomePage = () => {
   const [showFilters, setShowFilters] = useState(false);
   const [characterFilter, setCharacterFilter] = useState('all');
   const [speciesFilter, setSpeciesFilter] = useState('all');
+  const [starredSortOrder, setStarredSortOrder] = useState<SortOrder>('asc');
+  const [regularSortOrder, setRegularSortOrder] = useState<SortOrder>('asc');
   const [toggleCharacterFavorite] = useMutation<
     ToggleCharacterFavoriteData,
     ToggleCharacterFavoriteVariables
@@ -104,8 +132,14 @@ export const HomePage = () => {
       speciesFilter === 'all' || c.species === speciesFilter;
     return matchesSearch && matchesSpecies;
   });
-  const starredCharacters = filteredCharacters.filter((c) => c.isFavorite);
-  const regularCharacters = filteredCharacters.filter((c) => !c.isFavorite);
+  const starredCharacters = sortCharactersByName(
+    filteredCharacters.filter((c) => c.isFavorite),
+    starredSortOrder,
+  );
+  const regularCharacters = sortCharactersByName(
+    filteredCharacters.filter((c) => !c.isFavorite),
+    regularSortOrder,
+  );
   const visibleStarredCharacters =
     characterFilter === 'others' ? [] : starredCharacters;
   const visibleRegularCharacters =
@@ -193,6 +227,8 @@ export const HomePage = () => {
           <CharacterSection
             title="STARRED CHARACTERS"
             characters={visibleStarredCharacters}
+            sortOrder={starredSortOrder}
+            onSortOrderChange={setStarredSortOrder}
             selectedCharacterId={selected?.id ?? null}
             onSelect={setSelectedCharacter}
             onToggleFavorite={handleFavoriteToggle}
@@ -200,6 +236,8 @@ export const HomePage = () => {
           <CharacterSection
             title="CHARACTERS"
             characters={visibleRegularCharacters}
+            sortOrder={regularSortOrder}
+            onSortOrderChange={setRegularSortOrder}
             selectedCharacterId={selected?.id ?? null}
             onSelect={setSelectedCharacter}
             onToggleFavorite={handleFavoriteToggle}
@@ -225,6 +263,8 @@ export const HomePage = () => {
 type CharacterSectionProps = {
   title: string;
   characters: Character[];
+  sortOrder: SortOrder;
+  onSortOrderChange: (sortOrder: SortOrder) => void;
   selectedCharacterId: number | null;
   onSelect: (character: Character) => void;
   onToggleFavorite: (character: Character) => void;
@@ -233,15 +273,55 @@ type CharacterSectionProps = {
 const CharacterSection = ({
   title,
   characters,
+  sortOrder,
+  onSortOrderChange,
   selectedCharacterId,
   onSelect,
   onToggleFavorite,
 }: CharacterSectionProps) => {
+  const canSort = characters.length > 1;
+
   return (
-    <section className="pb-4">
-      <h2 className="px-2 pb-2 text-xs font-semibold tracking-wide text-gray-500">
-        {`${title}(${characters.length})`}
-      </h2>
+    <section aria-label={title} className="pb-4">
+      <div className="flex items-center justify-between gap-2 px-2 pb-2">
+        <h2 className="text-xs font-semibold tracking-wide text-gray-500">
+          {`${title}(${characters.length})`}
+        </h2>
+        <div
+          role="group"
+          aria-label={`${title} sort order`}
+          className="flex rounded-md bg-gray-100 p-0.5"
+        >
+          <button
+            type="button"
+            onClick={() => onSortOrderChange('asc')}
+            disabled={!canSort}
+            aria-label={`Sort ${title} A-Z`}
+            aria-pressed={sortOrder === 'asc'}
+            className={`rounded px-2 py-1 text-[10px] font-semibold transition-colors ${
+              sortOrder === 'asc'
+                ? 'bg-white text-[#8054C7] shadow-sm'
+                : 'text-gray-500 hover:text-gray-700'
+            } ${!canSort ? 'cursor-not-allowed opacity-50' : ''}`}
+          >
+            A-Z
+          </button>
+          <button
+            type="button"
+            onClick={() => onSortOrderChange('desc')}
+            disabled={!canSort}
+            aria-label={`Sort ${title} Z-A`}
+            aria-pressed={sortOrder === 'desc'}
+            className={`rounded px-2 py-1 text-[10px] font-semibold transition-colors ${
+              sortOrder === 'desc'
+                ? 'bg-white text-[#8054C7] shadow-sm'
+                : 'text-gray-500 hover:text-gray-700'
+            } ${!canSort ? 'cursor-not-allowed opacity-50' : ''}`}
+          >
+            Z-A
+          </button>
+        </div>
+      </div>
       <div className="space-y-0.5">
         {characters.map((character) => (
           <CharacterListItem
