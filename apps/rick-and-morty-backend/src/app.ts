@@ -2,6 +2,7 @@ import express from 'express';
 import { createYoga } from 'graphql-yoga';
 import type { AppEnv } from './config/env.js';
 import { createAppSchema } from './graphql/schema.js';
+import { requestLogger } from './middleware/request-logger.js';
 import type { AppServices } from './services/app-services.js';
 
 export const createApp = (env: AppEnv, services: AppServices) => {
@@ -16,6 +17,9 @@ export const createApp = (env: AppEnv, services: AppServices) => {
     },
     graphiql: env.NODE_ENV !== 'production',
   });
+
+  app.use(express.json());
+  app.use(requestLogger);
 
   app.use(env.GRAPHQL_PATH, yoga);
 
