@@ -14,7 +14,9 @@ export const HOME_PAGE_QUERY = gql`
       name
       species
       status
+      gender
       origin
+      image
     }
   }
 `;

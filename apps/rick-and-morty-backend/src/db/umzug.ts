@@ -6,7 +6,7 @@ export type MigrationContext = QueryInterface;
 export const createMigrator = (sequelize: Sequelize) =>
   new Umzug<MigrationContext>({
     migrations: {
-      glob: 'src/db/migrations/*.ts',
+      glob: 'src/db/migrations/[0-9][0-9][0-9]-*.ts',
     },
     context: sequelize.getQueryInterface(),
     storage: new SequelizeStorage({
@@ -18,7 +18,7 @@ export const createMigrator = (sequelize: Sequelize) =>
 export const createSeeder = (sequelize: Sequelize) =>
   new Umzug<MigrationContext>({
     migrations: {
-      glob: 'src/db/seeders/*.ts',
+      glob: 'src/db/seeders/[0-9][0-9][0-9]-*.ts',
     },
     context: sequelize.getQueryInterface(),
     storage: new SequelizeStorage({

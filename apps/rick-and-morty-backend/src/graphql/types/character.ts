@@ -20,7 +20,13 @@ export const characterType = new GraphQLObjectType({
     status: {
       type: new GraphQLNonNull(GraphQLString),
     },
+    gender: {
+      type: new GraphQLNonNull(GraphQLString),
+    },
     origin: {
+      type: new GraphQLNonNull(GraphQLString),
+    },
+    image: {
       type: new GraphQLNonNull(GraphQLString),
     },
   },

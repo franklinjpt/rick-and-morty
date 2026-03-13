@@ -1,5 +1,5 @@
 import { DataTypes, Model, Sequelize } from 'sequelize';
-import type { CharacterStatus } from '@rick-and-morty/shared';
+import type { CharacterGender, CharacterStatus } from '@rick-and-morty/shared';
 import type {
   CreationOptional,
   InferAttributes,
@@ -14,7 +14,9 @@ export class CharacterModel extends Model<
   declare name: string;
   declare species: string;
   declare status: CharacterStatus;
+  declare gender: CharacterGender;
   declare origin: string;
+  declare image: string;
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
 }
@@ -36,10 +38,18 @@ export const initCharacterModel = (sequelize: Sequelize) => {
         allowNull: false,
       },
       status: {
-        type: DataTypes.ENUM('Alive', 'Dead', 'Unknown'),
+        type: DataTypes.ENUM('Alive', 'Dead', 'unknown'),
+        allowNull: false,
+      },
+      gender: {
+        type: DataTypes.ENUM('Female', 'Male', 'Genderless', 'unknown'),
         allowNull: false,
       },
       origin: {
+        type: DataTypes.STRING,
+        allowNull: false,
+      },
+      image: {
         type: DataTypes.STRING,
         allowNull: false,
       },

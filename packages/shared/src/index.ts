@@ -8,12 +8,15 @@ export type HealthStatus = {
   cache: ServiceConnectionStatus;
 };
 
-export type CharacterStatus = 'Alive' | 'Dead' | 'Unknown';
+export type CharacterStatus = 'Alive' | 'Dead' | 'unknown';
+export type CharacterGender = 'Female' | 'Male' | 'Genderless' | 'unknown';
 
 export type Character = {
   id: number;
   name: string;
   species: string;
   status: CharacterStatus;
+  gender: CharacterGender;
   origin: string;
+  image: string;
 };

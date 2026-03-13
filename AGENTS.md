@@ -41,3 +41,4 @@
 - After writing code, list what could break and suggest tests.
 - When fixing a bug, write a reproducing test first, then fix until it passes.
 - Every time the user corrects you, add a new rule to both AGENTS.md and CLAUDE.md.
+- Match Rick and Morty API enum casing exactly for characters: status uses `Alive`, `Dead`, or `unknown`, and gender uses `Female`, `Male`, `Genderless`, or `unknown`.

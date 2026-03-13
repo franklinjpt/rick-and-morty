@@ -53,7 +53,9 @@ describe('createAppSchema', () => {
           name: 'Rick Sanchez',
           species: 'Human',
           status: 'Alive',
+          gender: 'Male',
           origin: 'Earth (C-137)',
+          image: 'https://rickandmortyapi.com/api/character/avatar/1.jpeg',
         },
       ],
     });
@@ -66,6 +68,8 @@ describe('createAppSchema', () => {
             id
             name
             status
+            gender
+            image
           }
         }
       `,
@@ -78,6 +82,8 @@ describe('createAppSchema', () => {
           id: 1,
           name: 'Rick Sanchez',
           status: 'Alive',
+          gender: 'Male',
+          image: 'https://rickandmortyapi.com/api/character/avatar/1.jpeg',
         },
       ],
     });

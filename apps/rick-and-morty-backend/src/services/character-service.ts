@@ -12,7 +12,9 @@ export const createCharacterService = (models: DatabaseModels) => ({
       name: character.name,
       species: character.species,
       status: character.status,
+      gender: character.gender,
       origin: character.origin,
+      image: character.image,
     }));
   },
 });
