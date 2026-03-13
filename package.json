@@ -1,0 +1,41 @@
+{
+  "name": "rick-and-morty",
+  "private": true,
+  "packageManager": "pnpm@10.16.0",
+  "scripts": {
+    "dev": "concurrently -k -n frontend,backend -c blue,green \"pnpm --filter @rick-and-morty/frontend dev\" \"pnpm --filter @rick-and-morty/backend dev\"",
+    "build": "pnpm --filter @rick-and-morty/shared build && pnpm --filter @rick-and-morty/backend build && pnpm --filter @rick-and-morty/frontend build",
+    "lint": "pnpm -r --if-present lint",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present test",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "db:migrate": "pnpm --filter @rick-and-morty/backend db:migrate",
+    "db:seed": "pnpm --filter @rick-and-morty/backend db:seed",
+    "prepare": "husky"
+  },
+  "lint-staged": {
+    "*.{js,ts,tsx,mjs,cjs,json,md}": [
+      "prettier --write"
+    ],
+    "*.{ts,tsx,js,mjs,cjs}": [
+      "eslint --fix"
+    ]
+  },
+  "devDependencies": {
+    "@commitlint/cli": "latest",
+    "@commitlint/config-conventional": "latest",
+    "@eslint/js": "^9.0.0",
+    "@types/node": "latest",
+    "concurrently": "latest",
+    "eslint": "^9.0.0",
+    "eslint-plugin-react-hooks": "latest",
+    "eslint-plugin-react-refresh": "latest",
+    "globals": "latest",
+    "husky": "latest",
+    "lint-staged": "latest",
+    "prettier": "latest",
+    "typescript": "latest",
+    "typescript-eslint": "latest"
+  }
+}
