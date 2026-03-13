@@ -134,7 +134,9 @@ export const HomePage = () => {
             isAddingNote={isAddingNote}
           />
         ) : (
-          <p className="text-gray-400">Select a character to view details</p>
+          <p className="text-gray-400 ml-4">
+            Select a character to view details
+          </p>
         )}
       </main>
     </div>

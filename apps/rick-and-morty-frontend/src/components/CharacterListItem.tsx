@@ -21,7 +21,7 @@ export const CharacterListItem = <TCharacter extends Character>({
   onToggleFavorite,
 }: CharacterListItemProps<TCharacter>) => {
   const selectionClasses = isSelected
-    ? 'hover:bg-gray-50 md:bg-indigo-50 md:ring-1 md:ring-indigo-200 md:hover:bg-indigo-50'
+    ? 'hover:bg-gray-50 md:bg-[#EEE3FF] md:ring-1 md:ring-[#D8C4F7] md:hover:bg-[#EEE3FF]'
     : 'hover:bg-gray-50';
 
   return (

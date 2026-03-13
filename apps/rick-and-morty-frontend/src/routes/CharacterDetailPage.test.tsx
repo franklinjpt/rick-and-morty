@@ -224,6 +224,27 @@ describe('CharacterDetailPage', () => {
     ).toBeInTheDocument();
   });
 
+  it('shows a return button for unknown character ids on desktop', async () => {
+    setMatchMediaMatches(false);
+
+    const router = renderCharacterDetailPage(
+      [createHomePageQueryMock()],
+      ['/characters/999'],
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: 'Character not found' }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Back to character list' }),
+    );
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/');
+    });
+  });
+
   it('returns to the filtered list route from the mobile detail page', async () => {
     const router = renderCharacterDetailPage(
       [
