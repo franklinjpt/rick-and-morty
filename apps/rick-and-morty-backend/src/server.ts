@@ -6,6 +6,7 @@ import { createSequelize } from './db/sequelize.js';
 import { createApp } from './app.js';
 import { createCharacterService } from './services/character-service.js';
 import { createHealthService } from './services/health-service.js';
+import { createNoteService } from './services/note-service.js';
 
 export const startServer = async () => {
   const env = loadEnv();
@@ -21,6 +22,7 @@ export const startServer = async () => {
   const app = createApp(env, {
     ...createHealthService(sequelize, redisClient),
     ...createCharacterService(models),
+    ...createNoteService(models),
   });
 
   const server = await new Promise<Server>((resolve) => {

@@ -13,8 +13,14 @@ describe('createAppSchema', () => {
         cache: 'connected',
       }),
       listCharacters: async () => [],
+      listCharacterNotes: async () => {
+        throw new Error('listCharacterNotes should not be called');
+      },
       toggleCharacterFavorite: async () => {
         throw new Error('toggleCharacterFavorite should not be called');
+      },
+      addCharacterNote: async () => {
+        throw new Error('addCharacterNote should not be called');
       },
     });
 
@@ -62,8 +68,12 @@ describe('createAppSchema', () => {
           isFavorite: false,
         },
       ],
+      listCharacterNotes: async () => [],
       toggleCharacterFavorite: async () => {
         throw new Error('toggleCharacterFavorite should not be called');
+      },
+      addCharacterNote: async () => {
+        throw new Error('addCharacterNote should not be called');
       },
     });
 
@@ -108,6 +118,9 @@ describe('createAppSchema', () => {
         cache: 'connected',
       }),
       listCharacters: async () => [],
+      listCharacterNotes: async () => {
+        throw new Error('listCharacterNotes should not be called');
+      },
       toggleCharacterFavorite: async (characterId, isFavorite) => ({
         id: characterId,
         name: 'Rick Sanchez',
@@ -118,6 +131,9 @@ describe('createAppSchema', () => {
         image: 'https://rickandmortyapi.com/api/character/avatar/1.jpeg',
         isFavorite,
       }),
+      addCharacterNote: async () => {
+        throw new Error('addCharacterNote should not be called');
+      },
     });
 
     const result = await graphql({
@@ -137,6 +153,123 @@ describe('createAppSchema', () => {
       toggleCharacterFavorite: {
         id: 1,
         isFavorite: true,
+      },
+    });
+  });
+
+  it('returns notes for each character through the notes field', async () => {
+    const schema = createAppSchema({
+      getHealthStatus: async () => ({
+        status: 'ok',
+        timestamp: '2026-03-13T00:00:00.000Z',
+        uptimeSeconds: 5,
+        database: 'connected',
+        cache: 'connected',
+      }),
+      listCharacters: async () => [
+        {
+          id: 1,
+          name: 'Rick Sanchez',
+          species: 'Human',
+          status: 'Alive',
+          gender: 'Male',
+          origin: 'Earth (C-137)',
+          image: 'https://rickandmortyapi.com/api/character/avatar/1.jpeg',
+          isFavorite: false,
+        },
+      ],
+      listCharacterNotes: async (characterId) => [
+        {
+          id: 10,
+          characterId,
+          content: 'Portal gun needs maintenance.',
+          createdAt: '2026-03-13T00:00:00.000Z',
+          updatedAt: '2026-03-13T00:00:00.000Z',
+        },
+      ],
+      toggleCharacterFavorite: async () => {
+        throw new Error('toggleCharacterFavorite should not be called');
+      },
+      addCharacterNote: async () => {
+        throw new Error('addCharacterNote should not be called');
+      },
+    });
+
+    const result = await graphql({
+      schema,
+      source: `
+        query {
+          characters {
+            id
+            notes {
+              id
+              characterId
+              content
+            }
+          }
+        }
+      `,
+    });
+
+    expect(result.errors).toBeUndefined();
+    expect(result.data).toEqual({
+      characters: [
+        {
+          id: 1,
+          notes: [
+            {
+              id: 10,
+              characterId: 1,
+              content: 'Portal gun needs maintenance.',
+            },
+          ],
+        },
+      ],
+    });
+  });
+
+  it('creates a character note through the mutation', async () => {
+    const schema = createAppSchema({
+      getHealthStatus: async () => ({
+        status: 'ok',
+        timestamp: '2026-03-13T00:00:00.000Z',
+        uptimeSeconds: 5,
+        database: 'connected',
+        cache: 'connected',
+      }),
+      listCharacters: async () => [],
+      listCharacterNotes: async () => [],
+      toggleCharacterFavorite: async () => {
+        throw new Error('toggleCharacterFavorite should not be called');
+      },
+      addCharacterNote: async (characterId, content) => ({
+        id: 10,
+        characterId,
+        content,
+        createdAt: '2026-03-13T00:00:00.000Z',
+        updatedAt: '2026-03-13T00:00:00.000Z',
+      }),
+    });
+
+    const result = await graphql({
+      schema,
+      source: `
+        mutation {
+          addCharacterNote(characterId: 1, content: "Wubba lubba dub dub") {
+            id
+            characterId
+            content
+          }
+        }
+      `,
+    });
+
+    expect(result.errors).toBeUndefined();
+    expect(result.data).toEqual({
+      addCharacterNote: {
+        id: 10,
+        characterId: 1,
+        content: 'Wubba lubba dub dub',
       },
     });
   });

@@ -7,19 +7,19 @@ const statusDotColor: Record<string, string> = {
   unknown: 'bg-gray-400',
 };
 
-type CharacterListItemProps = {
-  character: Character;
+type CharacterListItemProps<TCharacter extends Character> = {
+  character: TCharacter;
   isSelected: boolean;
-  onSelect: (character: Character) => void;
-  onToggleFavorite: (character: Character) => void;
+  onSelect: (character: TCharacter) => void;
+  onToggleFavorite: (character: TCharacter) => void;
 };
 
-export const CharacterListItem = ({
+export const CharacterListItem = <TCharacter extends Character>({
   character,
   isSelected,
   onSelect,
   onToggleFavorite,
-}: CharacterListItemProps) => {
+}: CharacterListItemProps<TCharacter>) => {
   return (
     <div
       className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors ${

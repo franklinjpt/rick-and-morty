@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import { useMutation, useQuery } from '@apollo/client/react';
-import type { Character, HealthStatus } from '@rick-and-morty/shared';
+import type { Character, HealthStatus, Note } from '@rick-and-morty/shared';
+import { ADD_CHARACTER_NOTE_MUTATION } from '../graphql/addCharacterNoteMutation';
 import { HOME_PAGE_QUERY } from '../graphql/homePageQuery';
 import { TOGGLE_CHARACTER_FAVORITE_MUTATION } from '../graphql/toggleCharacterFavoriteMutation';
 import { SearchBar } from '../components/SearchBar';
@@ -9,9 +10,13 @@ import { CharacterListItem } from '../components/CharacterListItem';
 import { CharacterDetail } from '../components/CharacterDetail';
 import { CharacterFilterPanel } from '../components/CharacterFilterPanel';
 
+type CharacterWithNotes = Character & {
+  notes: Note[];
+};
+
 type HomePageQueryData = {
   health: HealthStatus;
-  characters: Character[];
+  characters: CharacterWithNotes[];
 };
 
 type ToggleCharacterFavoriteData = {
@@ -23,6 +28,15 @@ type ToggleCharacterFavoriteVariables = {
   isFavorite: boolean;
 };
 
+type AddCharacterNoteData = {
+  addCharacterNote: Note;
+};
+
+type AddCharacterNoteVariables = {
+  characterId: number;
+  content: string;
+};
+
 type SortOrder = 'asc' | 'desc';
 
 const updateCharacterList = (
@@ -31,14 +45,45 @@ const updateCharacterList = (
 ): HomePageQueryData => ({
   ...currentData,
   characters: currentData.characters.map((character) =>
-    character.id === updatedCharacter.id ? updatedCharacter : character,
+    character.id === updatedCharacter.id
+      ? {
+          ...character,
+          ...updatedCharacter,
+        }
+      : character,
+  ),
+});
+
+const updateCharacterNotes = (
+  currentData: HomePageQueryData,
+  newNote: Note,
+): HomePageQueryData => ({
+  ...currentData,
+  characters: currentData.characters.map((character) =>
+    character.id === newNote.characterId
+      ? {
+          ...character,
+          notes: [
+            newNote,
+            ...character.notes.filter(
+              (note) =>
+                note.id !== newNote.id &&
+                !(
+                  newNote.id > 0 &&
+                  note.id < 0 &&
+                  note.content === newNote.content
+                ),
+            ),
+          ],
+        }
+      : character,
   ),
 });
 
 const sortCharactersByName = (
-  characters: Character[],
+  characters: CharacterWithNotes[],
   sortOrder: SortOrder,
-): Character[] =>
+): CharacterWithNotes[] =>
   characters
     .map((character, index) => ({ character, index }))
     .sort((left, right) => {
@@ -61,9 +106,8 @@ const sortCharactersByName = (
 
 export const HomePage = () => {
   const { data, error, loading } = useQuery<HomePageQueryData>(HOME_PAGE_QUERY);
-  const [selectedCharacter, setSelectedCharacter] = useState<Character | null>(
-    null,
-  );
+  const [selectedCharacter, setSelectedCharacter] =
+    useState<CharacterWithNotes | null>(null);
   const [search, setSearch] = useState('');
   const [showFilters, setShowFilters] = useState(false);
   const [characterFilter, setCharacterFilter] = useState('all');
@@ -93,6 +137,29 @@ export const HomePage = () => {
           currentData,
           mutationData.toggleCharacterFavorite,
         ),
+      });
+    },
+  });
+  const [addCharacterNote, { loading: isAddingNote }] = useMutation<
+    AddCharacterNoteData,
+    AddCharacterNoteVariables
+  >(ADD_CHARACTER_NOTE_MUTATION, {
+    update: (cache, { data: mutationData }) => {
+      if (!mutationData) {
+        return;
+      }
+
+      const currentData = cache.readQuery<HomePageQueryData>({
+        query: HOME_PAGE_QUERY,
+      });
+
+      if (!currentData) {
+        return;
+      }
+
+      cache.writeQuery<HomePageQueryData>({
+        query: HOME_PAGE_QUERY,
+        data: updateCharacterNotes(currentData, mutationData.addCharacterNote),
       });
     },
   });
@@ -176,6 +243,29 @@ export const HomePage = () => {
     });
   };
 
+  const handleAddNote = async (
+    character: CharacterWithNotes,
+    content: string,
+  ) => {
+    const optimisticTimestamp = new Date().toISOString();
+
+    await addCharacterNote({
+      variables: {
+        characterId: character.id,
+        content,
+      },
+      optimisticResponse: {
+        addCharacterNote: {
+          id: -Date.now(),
+          characterId: character.id,
+          content,
+          createdAt: optimisticTimestamp,
+          updatedAt: optimisticTimestamp,
+        },
+      },
+    });
+  };
+
   return (
     <div className="flex h-screen">
       {/* Left sidebar */}
@@ -250,7 +340,10 @@ export const HomePage = () => {
         {selected ? (
           <CharacterDetail
             character={selected}
+            notes={selected.notes}
             onToggleFavorite={handleFavoriteToggle}
+            onAddNote={(content) => handleAddNote(selected, content)}
+            isAddingNote={isAddingNote}
           />
         ) : (
           <p className="text-gray-400">Select a character to view details</p>
@@ -262,11 +355,11 @@ export const HomePage = () => {
 
 type CharacterSectionProps = {
   title: string;
-  characters: Character[];
+  characters: CharacterWithNotes[];
   sortOrder: SortOrder;
   onSortOrderChange: (sortOrder: SortOrder) => void;
   selectedCharacterId: number | null;
-  onSelect: (character: Character) => void;
+  onSelect: (character: CharacterWithNotes) => void;
   onToggleFavorite: (character: Character) => void;
 };
 

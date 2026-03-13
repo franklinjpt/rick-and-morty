@@ -18,6 +18,13 @@ export const HOME_PAGE_QUERY = gql`
       origin
       image
       isFavorite
+      notes {
+        id
+        characterId
+        content
+        createdAt
+        updatedAt
+      }
     }
   }
 `;

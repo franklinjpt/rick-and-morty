@@ -21,3 +21,11 @@ export type Character = {
   image: string;
   isFavorite: boolean;
 };
+
+export type Note = {
+  id: number;
+  characterId: number;
+  content: string;
+  createdAt: string;
+  updatedAt: string;
+};
