@@ -57,7 +57,6 @@ export const CharacterDetailPage = () => {
       <CharacterDetailPageState
         title="Character details are unavailable"
         message={error.message}
-        showBackButton={mobileViewport}
         routeState={routeState}
       />
     );
