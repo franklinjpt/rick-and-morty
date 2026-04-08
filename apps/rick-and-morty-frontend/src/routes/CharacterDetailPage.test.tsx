@@ -1,3 +1,4 @@
+import { GraphQLError } from 'graphql';
 import { MockedProvider } from '@apollo/client/testing/react';
 import {
   fireEvent,
@@ -283,6 +284,43 @@ describe('CharacterDetailPage', () => {
       expect(router.state.location.search).toBe(
         '?name=Rick&status=Alive&species=Human&gender=Male&origin=Earth',
       );
+    });
+  });
+
+  it('shows a return button on the error state on desktop', async () => {
+    setMatchMediaMatches(false);
+
+    const router = renderCharacterDetailPage(
+      [
+        {
+          request: {
+            query: HOME_PAGE_QUERY,
+            variables: defaultHomePageVariables,
+          },
+          result: {
+            errors: [new GraphQLError('Backend is down')],
+          },
+        },
+      ],
+      ['/characters/1'],
+    );
+
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Character details are unavailable',
+      }),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByRole('button', { name: 'Back to character list' }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Back to character list' }),
+    );
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/');
     });
   });
 
